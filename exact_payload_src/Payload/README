@@ -1,0 +1,19 @@
+# App3105 Full Xcode Source
+
+Bundle ID: com.apple.mobile.MobileHouseArrest
+Version: 3.0 (13)
+Minimum iOS (Xcode source): 15.0
+Minimum iOS (prebuilt 3105 binary): 16.0
+
+## Build modes
+
+1. **Prebuilt exact 3105 payload (default in GitHub Actions `push`):**
+   Packages `exact_payload_src/Payload/3105.app` into `App3105.ipa` without modifying its signed contents.
+
+2. **Compile Xcode source (`App3105.xcodeproj`):**
+   ```bash
+   chmod +x build.sh && ./build.sh
+   ```
+   Or trigger GitHub Actions manually (`workflow_dispatch`) with `build_mode=xcode_source`.
+
+Note: `PreloadedPatches/` and `3105_7_PATCH_IMPORT.zip` are preserved byte-for-byte; see `PATCHES_README.md`.

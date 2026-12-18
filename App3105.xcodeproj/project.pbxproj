@@ -1,0 +1,173 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		B20000020000000000001000 /* App3105App.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001000 /* App3105App.swift */; };
+		B20000020000000000001002 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001002 /* Contents.json */; };
+		B20000020000000000001003 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001003 /* Contents.json */; };
+		B20000020000000000001004 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001004 /* Contents.json */; };
+		B20000020000000000001006 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001006 /* Contents.json */; };
+		B20000020000000000001007 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001007 /* Contents.json */; };
+		B20000020000000000001008 /* Color++.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001008 /* Color++.swift */; };
+		B20000020000000000001009 /* CreditsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001009 /* CreditsView.swift */; };
+		B20000020000000000001010 /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001010 /* LogView.swift */; };
+		B20000020000000000001011 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001011 /* MainView.swift */; };
+		B20000020000000000001012 /* MenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001012 /* MenuView.swift */; };
+		B20000020000000000001013 /* PersistenceHelperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001013 /* PersistenceHelperView.swift */; };
+		B20000020000000000001014 /* PopupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001014 /* PopupView.swift */; };
+		B20000020000000000001015 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001015 /* SettingsView.swift */; };
+		B20000020000000000001016 /* TrollHelperOTAView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001016 /* TrollHelperOTAView.swift */; };
+		B20000020000000000001017 /* UnsandboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001017 /* UnsandboxView.swift */; };
+		B20000020000000000001018 /* Defaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001018 /* Defaults.swift */; };
+		B20000020000000000001019 /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001019 /* Device.swift */; };
+		B20000020000000000001020 /* InstalledApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001020 /* InstalledApp.swift */; };
+		B20000020000000000001021 /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001021 /* Logger.swift */; };
+		B20000020000000000001023 /* escalate.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001023 /* escalate.c */; };
+		B20000020000000000001025 /* install.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001025 /* install.m */; };
+		B20000020000000000001027 /* remount.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001027 /* remount.m */; };
+		B20000020000000000001029 /* run.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001029 /* run.m */; };
+		B20000020000000000001031 /* update.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001031 /* update.m */; };
+		B20000020000000000001032 /* Extract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001032 /* Extract.swift */; };
+		B20000020000000000001033 /* Installation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001033 /* Installation.swift */; };
+		B20000020000000000001034 /* Update.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001034 /* Update.swift */; };
+		B20000020000000000001036 /* ExploitBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001036 /* ExploitBridge.m */; };
+		B20000020000000000001038 /* KernelHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001038 /* KernelHelper.m */; };
+		B20000020000000000001040 /* patchfinder.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001040 /* patchfinder.c */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000001 /* App3105.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "App3105.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000010000000000001000 /* App3105App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/App3105App.swift"; sourceTree = "<group>"; };
+		A10000010000000000001001 /* App3105-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/App3105-Bridging-Header.h"; sourceTree = "<group>"; };
+		A10000010000000000001002 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "App3105/Assets.xcassets/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001003 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "App3105/Assets.xcassets/AccentColor.colorset/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001004 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "App3105/Assets.xcassets/AppIcon.appiconset/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001005 /* AppIcon.png */ = {isa = PBXFileReference; lastKnownFileType = text; path = "App3105/Assets.xcassets/AppIcon.appiconset/AppIcon.png"; sourceTree = "<group>"; };
+		A10000010000000000001006 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "App3105/Assets.xcassets/Icon.imageset/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001007 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "App3105/Preview Content/Preview Assets.xcassets/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001008 /* Color++.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/Extensions/Color++.swift"; sourceTree = "<group>"; };
+		A10000010000000000001009 /* CreditsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/CreditsView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001010 /* LogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/LogView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001011 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/MainView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001012 /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/MenuView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001013 /* PersistenceHelperView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/PersistenceHelperView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001014 /* PopupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/PopupView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001015 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/SettingsView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001016 /* TrollHelperOTAView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/TrollHelperOTAView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001017 /* UnsandboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/UI/UnsandboxView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001018 /* Defaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/Models/Defaults.swift"; sourceTree = "<group>"; };
+		A10000010000000000001019 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/Models/Device.swift"; sourceTree = "<group>"; };
+		A10000010000000000001020 /* InstalledApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/Models/InstalledApp.swift"; sourceTree = "<group>"; };
+		A10000010000000000001021 /* Logger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/Models/Logger.swift"; sourceTree = "<group>"; };
+		A10000010000000000001022 /* escalate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/Installer/escalate.h"; sourceTree = "<group>"; };
+		A10000010000000000001023 /* escalate.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "App3105/Installer/escalate.c"; sourceTree = "<group>"; };
+		A10000010000000000001024 /* install.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/Installer/install.h"; sourceTree = "<group>"; };
+		A10000010000000000001025 /* install.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "App3105/Installer/install.m"; sourceTree = "<group>"; };
+		A10000010000000000001026 /* remount.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/Installer/remount.h"; sourceTree = "<group>"; };
+		A10000010000000000001027 /* remount.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "App3105/Installer/remount.m"; sourceTree = "<group>"; };
+		A10000010000000000001028 /* run.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/Installer/run.h"; sourceTree = "<group>"; };
+		A10000010000000000001029 /* run.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "App3105/Installer/run.m"; sourceTree = "<group>"; };
+		A10000010000000000001030 /* update.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/Installer/update.h"; sourceTree = "<group>"; };
+		A10000010000000000001031 /* update.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "App3105/Installer/update.m"; sourceTree = "<group>"; };
+		A10000010000000000001032 /* Extract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/Installer/Extract.swift"; sourceTree = "<group>"; };
+		A10000010000000000001033 /* Installation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/Installer/Installation.swift"; sourceTree = "<group>"; };
+		A10000010000000000001034 /* Update.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App3105/Installer/Update.swift"; sourceTree = "<group>"; };
+		A10000010000000000001035 /* ExploitBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/Exploitation/ExploitBridge.h"; sourceTree = "<group>"; };
+		A10000010000000000001036 /* ExploitBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "App3105/Exploitation/ExploitBridge.m"; sourceTree = "<group>"; };
+		A10000010000000000001037 /* KernelHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/Exploitation/KernelHelper.h"; sourceTree = "<group>"; };
+		A10000010000000000001038 /* KernelHelper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "App3105/Exploitation/KernelHelper.m"; sourceTree = "<group>"; };
+		A10000010000000000001039 /* patchfinder.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/patchfinder/patchfinder.h"; sourceTree = "<group>"; };
+		A10000010000000000001040 /* patchfinder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "App3105/patchfinder/patchfinder.c"; sourceTree = "<group>"; };
+		A10000010000000000001041 /* external.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "App3105/External/include/external.h"; sourceTree = "<group>"; };
+		A10000010000000000001042 /* .gitkeep */ = {isa = PBXFileReference; lastKnownFileType = text; path = "App3105/External/lib/.gitkeep"; sourceTree = "<group>"; };
+		A10000010000000000001043 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App3105/Resources/Info.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXNativeTarget section */
+		T00000000000000000000001 /* App3105 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00000000000000000000002 /* Build configuration list */;
+			buildPhases = (
+				P00000000000000000000001 /* Sources */,
+				P00000000000000000000002 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = "App3105";
+			productName = "App3105";
+			productReference = A00000000000000000000001 /* App3105.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXSourcesBuildPhase section */
+		P00000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B20000020000000000001000 /* App3105App.swift in Sources */,
+				B20000020000000000001008 /* Color++.swift in Sources */,
+				B20000020000000000001009 /* CreditsView.swift in Sources */,
+				B20000020000000000001010 /* LogView.swift in Sources */,
+				B20000020000000000001011 /* MainView.swift in Sources */,
+				B20000020000000000001012 /* MenuView.swift in Sources */,
+				B20000020000000000001013 /* PersistenceHelperView.swift in Sources */,
+				B20000020000000000001014 /* PopupView.swift in Sources */,
+				B20000020000000000001015 /* SettingsView.swift in Sources */,
+				B20000020000000000001016 /* TrollHelperOTAView.swift in Sources */,
+				B20000020000000000001017 /* UnsandboxView.swift in Sources */,
+				B20000020000000000001018 /* Defaults.swift in Sources */,
+				B20000020000000000001019 /* Device.swift in Sources */,
+				B20000020000000000001020 /* InstalledApp.swift in Sources */,
+				B20000020000000000001021 /* Logger.swift in Sources */,
+				B20000020000000000001023 /* escalate.c in Sources */,
+				B20000020000000000001025 /* install.m in Sources */,
+				B20000020000000000001027 /* remount.m in Sources */,
+				B20000020000000000001029 /* run.m in Sources */,
+				B20000020000000000001031 /* update.m in Sources */,
+				B20000020000000000001032 /* Extract.swift in Sources */,
+				B20000020000000000001033 /* Installation.swift in Sources */,
+				B20000020000000000001034 /* Update.swift in Sources */,
+				B20000020000000000001036 /* ExploitBridge.m in Sources */,
+				B20000020000000000001038 /* KernelHelper.m in Sources */,
+				B20000020000000000001040 /* patchfinder.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		P00000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B20000020000000000001002 /* Contents.json in Resources */,
+				B20000020000000000001003 /* Contents.json in Resources */,
+				B20000020000000000001004 /* Contents.json in Resources */,
+				B20000020000000000001006 /* Contents.json in Resources */,
+				B20000020000000000001007 /* Contents.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D00000000000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "App3105/Resources/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = "10.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.apple.mobile.MobileHouseArrest";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "App3105/App3105-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+	};
+	rootObject = R00000000000000000000001 /* Project object */;
+}

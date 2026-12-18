@@ -1,0 +1,78 @@
+{
+  "title": "3105 Preloaded Patch Pack",
+  "version": 1,
+  "count": 7,
+  "items": [
+    {
+      "displayName": "CHAMS HỒNG FFVN",
+      "filename": "CHAMS HỒNG FFVN.3105",
+      "author": "@tuan2319v",
+      "packageID": "C8811A94-267F-4B65-B2FE-8027ADF82DF3",
+      "schemaVersion": 3,
+      "sizeBytes": 386668,
+      "sha256": "6836955deab2b916e62ceb78e6f1afe8033b6dfec3edc397bcf23bad83e21989",
+      "note": "Original .3105 package preserved; encrypted payload not modified."
+    },
+    {
+      "displayName": "AIM BODY 70- x ATEN FFVN",
+      "filename": "AIM BODY 70- x ATEN FFVN.3105",
+      "author": "@tuan2319v",
+      "packageID": "FEF938FB-05D8-45B1-BCEB-F4F90F8EFF32",
+      "schemaVersion": 3,
+      "sizeBytes": 47745,
+      "sha256": "dc26845dfce59062b1113586c73882f9dc0642cb2f086e1950e38142dce129a7",
+      "note": "Original .3105 package preserved; encrypted payload not modified."
+    },
+    {
+      "displayName": "AIMBODY 70- FFVN",
+      "filename": "AIMBODY 70- FFVN.3105",
+      "author": "@tuan2319v",
+      "packageID": "89EE23F9-0CB2-4E07-8677-0201D4C1CB90",
+      "schemaVersion": 3,
+      "sizeBytes": 47737,
+      "sha256": "76fea4588a0ed585982b6c2384b9858fd0de0422f468835715663af687fec29f",
+      "note": "Original .3105 package preserved; encrypted payload not modified."
+    },
+    {
+      "displayName": "CHAMS 7 MÀU FFVN",
+      "filename": "CHAMS 7 MÀU FFVN.3105",
+      "author": "@tuan2319v",
+      "packageID": "75FA44F3-29AA-4362-8C17-715AD4751948",
+      "schemaVersion": 3,
+      "sizeBytes": 1652482,
+      "sha256": "2aec80aea2e706f9fbc7657b51d15c081eee00f43c5e8ea34638f98357cf4f8b",
+      "note": "Original .3105 package preserved; encrypted payload not modified."
+    },
+    {
+      "displayName": "AIMDRAG FIX FFVN",
+      "filename": "AIMDRAG FIX FFVN.3105",
+      "author": "@tuan2319v",
+      "packageID": "72EC0A29-473B-4E4E-812E-0081B54804E0",
+      "schemaVersion": 3,
+      "sizeBytes": 47737,
+      "sha256": "0cb699936b44119de3a5466217c864b92683dcdf6fa5e4319f60170f090482bd",
+      "note": "Original .3105 package preserved; encrypted payload not modified."
+    },
+    {
+      "displayName": "AIM x ATEN FFVN",
+      "filename": "AIM x ATEN FFVN.3105",
+      "author": "@tuan2319v",
+      "packageID": "43A04CC3-668A-481C-A0F6-EA40EED8B98A",
+      "schemaVersion": 3,
+      "sizeBytes": 47736,
+      "sha256": "fe6be092f3064cf31d299c6c7665b8531a51525052df65745974d804ec189e0b",
+      "note": "Original .3105 package preserved; encrypted payload not modified."
+    },
+    {
+      "displayName": "AIMLOCK x ATEN FFVN",
+      "filename": "AIMLOCK x ATEN FFVN.3105",
+      "author": "@tuan2319v",
+      "packageID": "784C093D-78C5-4A4F-8ABA-E74B65F7A313",
+      "schemaVersion": 3,
+      "sizeBytes": 47740,
+      "sha256": "b953eb4fc754307ed6e6b19c84a11fec68ce36e8e910e7c2ed1b7dc001f6809e",
+      "note": "Original .3105 package preserved; encrypted payload not modified."
+    }
+  ],
+  "integrationNote": "The original 3105 binary uses a private Documents workspace. Bundling files in source does not automatically install them into that workspace. Import each .3105 using the app's built-in patch import flow."
+}

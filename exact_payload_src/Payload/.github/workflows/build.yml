@@ -1,0 +1,62 @@
+name: Auto Build Single IPA (App3105)
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Choose packaging mode: prebuilt (exact 3105.app) or xcode_source (compile App3105.xcodeproj)"
+        required: false
+        default: "prebuilt"
+        type: choice
+        options:
+          - prebuilt
+          - xcode_source
+
+concurrency:
+  group: build-App3105-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Package Single Exact IPA (Preserve Mach-O +x & Original Payload)
+        if: ${{ github.event_name == 'push' || inputs.build_mode != 'xcode_source' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f "exact_payload_src/Payload/3105.app/3105" ]; then
+            echo "ERROR: Missing exact_payload_src/Payload/3105.app/3105" >&2
+            exit 1
+          fi
+          rm -rf Payload "App3105.ipa"
+          mkdir -p Payload
+          cp -Rp exact_payload_src/Payload/. Payload/
+          chmod 755 "Payload/3105.app/3105"
+          while IFS= read -r -d '' f; do
+            if file -b "$f" | grep -q "Mach-O"; then
+              chmod 755 "$f"
+            fi
+          done < <(find Payload -type f -print0)
+          zip -qry "App3105.ipa" Payload
+          unzip -tq "App3105.ipa"
+          ls -lh "App3105.ipa"
+
+      - name: Build Xcode Source IPA (App3105.xcodeproj)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_mode == 'xcode_source' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload Single IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: "App3105-Single-IPA"
+          path: "App3105.ipa"
+          if-no-files-found: error

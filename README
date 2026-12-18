@@ -1,0 +1,8 @@
+# App3105 Full Xcode Source
+
+Bundle ID: com.apple.mobile.MobileHouseArrest
+Version: 3.0 (13)
+Minimum iOS: 10.0
+
+Build command:
+  chmod +x build.sh && ./build.sh

@@ -5,13 +5,13 @@ on:
   workflow_dispatch:
     inputs:
       build_mode:
-        description: "Choose packaging mode: prebuilt (exact 3105.app) or xcode_source (compile App3105.xcodeproj)"
-        required: false
-        default: "prebuilt"
+        description: "prebuilt = app gốc 5 tab | xcode_source = UI mới Trang chủ+Aim"
+        required: true
+        default: "xcode_source"
         type: choice
         options:
-          - prebuilt
           - xcode_source
+          - prebuilt
 
 concurrency:
   group: build-App3105-${{ github.ref }}
@@ -24,8 +24,23 @@ jobs:
       - name: Checkout Source
         uses: actions/checkout@v4
 
-      - name: Package Single Exact IPA (Preserve Mach-O +x & Original Payload)
-        if: ${{ github.event_name == 'push' || inputs.build_mode != 'xcode_source' }}
+      - name: Resolve build mode
+        id: mode
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ inputs.build_mode }}"
+          else
+            # push mặc định prebuilt (giữ binary gốc)
+            MODE="prebuilt"
+          fi
+          # fallback
+          MODE="${MODE:-xcode_source}"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "Building with mode: $MODE"
+
+      - name: Package Prebuilt IPA (exact 3105.app)
+        if: ${{ steps.mode.outputs.mode == 'prebuilt' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -46,13 +61,15 @@ jobs:
           unzip -tq "App3105.ipa"
           ls -lh "App3105.ipa"
 
-      - name: Build Xcode Source IPA (App3105.xcodeproj)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_mode == 'xcode_source' }}
+      - name: Build Xcode Source IPA (UI mới)
+        if: ${{ steps.mode.outputs.mode == 'xcode_source' }}
         shell: bash
         run: |
           set -euo pipefail
           chmod +x build.sh
           ./build.sh
+          # build.sh tạo App3105.ipa
+          ls -lh App3105.ipa
 
       - name: Upload Single IPA Artifact
         uses: actions/upload-artifact@v4

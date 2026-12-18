@@ -1,28 +1,14 @@
-# Build giao diện mới (xcode_source)
+# Build UI mới
 
-App đang cài trên máy là **binary prebuilt** → không dùng file SwiftUI.
-Muốn thấy UI 2 tab (Trang chủ + Chức năng AIM) phải build từ source.
+## Run workflow (GitHub)
+1. Actions → Auto Build Single IPA → **Run workflow**
+2. Nếu thấy dropdown **build_mode**: chọn **xcode_source**
+3. Workflow đã đặt **default = xcode_source** khi Run workflow
+4. Đợi job xong (vài phút, không phải ~10s) → tải artifact IPA
 
-## Cách 1 — Máy Mac + Xcode
+Push vẫn = prebuilt (app gốc). Chỉ **Run workflow** mới ra UI mới.
 
+## Mac
 ```bash
-unzip 3105_UI_AimOnly.zip -d App3105-src
-cd App3105-src
-chmod +x build.sh
-./build.sh
+chmod +x build.sh && ./build.sh
 ```
-
-Ra file `App3105.ipa` → ký bằng ESign / TrollStore / Sideloadly rồi cài.
-
-## Cách 2 — GitHub Actions
-
-1. Push repo lên GitHub
-2. Actions → **Auto Build Single IPA** → **Run workflow**
-3. Chọn `build_mode` = **xcode_source** (không để prebuilt)
-4. Tải artifact `App3105-Single-IPA`
-
-## Lưu ý
-
-- Mode **prebuilt** (mặc định khi push) = binary gốc 5 tab, **không** có UI mới.
-- Mode **xcode_source** = compile `MainView.swift` mới (2 tab + AIM toggle).
-- Logic import/apply patch thật nằm trong binary prebuilt; bản xcode_source hiện là UI + toggle state (log), chưa bridge exploit.

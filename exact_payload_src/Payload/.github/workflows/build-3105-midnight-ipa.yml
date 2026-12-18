@@ -1,0 +1,181 @@
+name: Build 3105 v3.1 Advanced File Toolbox
+
+on:
+  push:
+    branches:
+      - build/3105-v31-scan-restore-b14
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Midnight design
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned 3105 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/YangJiiii/3105.git appsrc
+          cd appsrc
+          git checkout --quiet a72617ed4c764a65d8aac1e91aca95231e72a2cb
+          test "$(git rev-parse HEAD)" = "a72617ed4c764a65d8aac1e91aca95231e72a2cb"
+
+      - name: Apply UI-only overrides
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f overrides/ThreeOneOSFive/views/DesignSystem.swift
+          test -f overrides/ThreeOneOSFive/ContentView.swift
+          test -f overrides/ThreeOneOSFive/views/RepositoryHomeView.swift
+          test -f overrides/ThreeOneOSFive/views/AppDataBrowserView.swift
+          cp overrides/ThreeOneOSFive/views/DesignSystem.swift appsrc/ThreeOneOSFive/views/DesignSystem.swift
+          cp overrides/ThreeOneOSFive/ContentView.swift appsrc/ThreeOneOSFive/ContentView.swift
+          cp overrides/ThreeOneOSFive/views/RepositoryHomeView.swift appsrc/ThreeOneOSFive/views/RepositoryHomeView.swift
+          cp overrides/ThreeOneOSFive/views/AppDataBrowserView.swift appsrc/ThreeOneOSFive/views/AppDataBrowserView.swift
+          cd appsrc
+          git diff --name-only | tee "$RUNNER_TEMP/midnight-changed.txt"
+          printf '%s\n' \
+            'ThreeOneOSFive/ContentView.swift' \
+            'ThreeOneOSFive/views/AppDataBrowserView.swift' \
+            'ThreeOneOSFive/views/DesignSystem.swift' \
+            'ThreeOneOSFive/views/RepositoryHomeView.swift' > "$RUNNER_TEMP/midnight-allowed.txt"
+          diff -u "$RUNNER_TEMP/midnight-allowed.txt" "$RUNNER_TEMP/midnight-changed.txt"
+          echo "Only view and design files changed; no service or access-control source modified."
+
+      - name: Install user-supplied anime image as app icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import zlib
+          from pathlib import Path
+          raw_base64 = Path('overrides/3105-anime-logo.jpg.base64').read_text().strip()
+          assert len(raw_base64) == 4324, "Unexpected icon base64 length"
+          assert zlib.adler32(raw_base64.encode('ascii')) == 0xcdc39b86, "Icon content changed"
+          raw_image = base64.b64decode(raw_base64, validate=True)
+          assert hashlib.sha256(raw_image).hexdigest() == 'bf963ccf599f5d182e406a4a26fcfec1cad1ef7e81eb53a3d7b65332d1e9d12d'
+          Path('appsrc/ThreeOneOSFive/Assets.xcassets/AppIcon.appiconset/anime-source.jpg').write_bytes(raw_image)
+          PY
+          ICON_DIR=appsrc/ThreeOneOSFive/Assets.xcassets/AppIcon.appiconset
+          sips -s format png -z 1024 1024 "$ICON_DIR/anime-source.jpg" --out "$ICON_DIR/AppIcon-1024.png" > /dev/null
+          rm "$ICON_DIR/anime-source.jpg"
+          test "$(sips -g pixelWidth "$ICON_DIR/AppIcon-1024.png" | tail -n 1 | tr -cd '0-9')" = 1024
+          test "$(sips -g pixelHeight "$ICON_DIR/AppIcon-1024.png" | tail -n 1 | tr -cd '0-9')" = 1024
+          echo "App icon installed from provided portrait"
+
+      - name: Validate and install schema 9 read compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 overrides/apply_schema9_read_compat.py
+          grep -q 'validateSchema9ApplicationReplacementPayload' appsrc/ThreeOneOSFive/helpers/PatchPackageCodec.swift
+          grep -q 'schemaVersion == 9' appsrc/ThreeOneOSFive/helpers/PatchPackageCodec.swift
+          cd appsrc
+          git diff --name-only | grep -Fx 'ThreeOneOSFive/helpers/PatchPackageCodec.swift'
+
+      - name: Integrate original advanced file editor and deep search
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 overrides/apply_filza_toolbox.py
+          cat overrides/FilzaHubView.swift >> appsrc/ThreeOneOSFive/views/FileBrowserView.swift
+          grep -q 'struct FilzaHubView' appsrc/ThreeOneOSFive/views/FileBrowserView.swift
+          grep -q 'struct FilzaAdvancedInspector' appsrc/ThreeOneOSFive/views/FileBrowserView.swift
+          grep -q 'struct FilzaDeepSearch' appsrc/ThreeOneOSFive/views/FileBrowserView.swift
+          grep -q 'Công cụ nâng cao' appsrc/ThreeOneOSFive/views/FileBrowserView.swift
+          grep -q 'FileReplacementService.replace' appsrc/ThreeOneOSFive/views/FileBrowserView.swift
+          echo "Advanced tools use normal file permissions and existing atomic replacement."
+
+      - name: Integrate user-supplied FilzaSlop source backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 -o "$RUNNER_TEMP/filzaslop.zip" "https://github.com/0xjohnnydev/FilzaSlop/archive/9e8867bb031eea5649fa881e2ebf26ae03ca2a3b.zip"
+          mkdir -p filzaslop-src
+          unzip -q "$RUNNER_TEMP/filzaslop.zip" -d filzaslop-src
+          mv filzaslop-src/FilzaSlop-9e8867bb031eea5649fa881e2ebf26ae03ca2a3b filzaslop-src/FilzaSlop-main
+          python3 overrides/install_filzaslop.py
+          python3 overrides/timing.py
+          test -f appsrc/ThreeOneOSFive/filzaslop/MCMBridge.m
+          test -f appsrc/ThreeOneOSFive/filzaslop/MCMFilzaIntegration.m
+
+      - name: Apply EscapeCore v2 — worse_query + MobileGestalt class-13
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 overrides/apply_escapecore.py
+          grep -q 'exploit/worse_query.h' appsrc/ThreeOneOSFive/ThreeOneOSFive-Bridging-Header.h
+          grep -q 'exploit/mcm_gestalt.h' appsrc/ThreeOneOSFive/ThreeOneOSFive-Bridging-Header.h
+          grep -q '3105W202' appsrc/ThreeOneOSFive.xcodeproj/project.pbxproj
+          grep -q 'EscapeCore.bootstrap()' appsrc/ThreeOneOSFive/App.swift
+          grep -q 'EscapeCore.ensureAccess(for: path)' appsrc/ThreeOneOSFive/helpers/ContainerStore.swift
+          grep -q 'EscapeCore.ensureAccess(for: url.path)' appsrc/ThreeOneOSFive/helpers/FileManagerService.swift
+          test -f appsrc/ThreeOneOSFive/exploit/worse_query.m
+          test -f appsrc/ThreeOneOSFive/exploit/mcm_gestalt.m
+          test -f appsrc/ThreeOneOSFive/helpers/EscapeCore.swift
+          cd appsrc && git diff --name-only
+
+      - name: Set 3105 v3.1 and hide startup update offer
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_SOURCE=appsrc/ThreeOneOSFive/App.swift
+          sed -i '' '/^[[:space:]]*checkForUpdate()$/d' "$APP_SOURCE"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 3.1' appsrc/ThreeOneOSFive/Info.plist
+          /usr/libexec/PlistBuddy -c 'Set :AppReleaseDisplayVersion 3.1' appsrc/ThreeOneOSFive/Info.plist
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 14' appsrc/ThreeOneOSFive/Info.plist
+
+      - name: Build iOS Release app without signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project appsrc/ThreeOneOSFive.xcodeproj \
+            -scheme "3105" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$RUNNER_TEMP/MidnightDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            MARKETING_VERSION=3.1 \
+            CURRENT_PROJECT_VERSION=14 \
+            CODE_SIGN_IDENTITY="" \
+            build > "$RUNNER_TEMP/midnight-build.log" 2>&1 || {
+              grep -n -E 'error:|BUILD FAILED|SwiftCompile' "$RUNNER_TEMP/midnight-build.log" | tail -n 60 || true
+              tail -n 100 "$RUNNER_TEMP/midnight-build.log"
+              exit 1
+            }
+          tail -n 12 "$RUNNER_TEMP/midnight-build.log"
+
+      - name: Package unsigned IPA and validate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/MidnightDerivedData/Build/Products/Release-iphoneos/3105.app"
+          test -d "$APP"
+          test -f "$APP/3105"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 3.1' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 14' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :AppReleaseDisplayVersion 3.1' "$APP/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "3.1"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "14"
+          mkdir -p dist/Payload
+          cp -R "$APP" dist/Payload/
+          (cd dist && zip -X -qry 3105-Midnight-v3.1-FilzaHub-Build14-unsigned.ipa Payload)
+          unzip -t dist/3105-Midnight-v3.1-FilzaHub-Build14-unsigned.ipa | tail -n 2
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          ls -lh dist/3105-Midnight-v3.1-FilzaHub-Build14-unsigned.ipa
+
+      - name: Upload Midnight unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3105-Midnight-v3.1-FilzaHub-Build14-unsigned
+          path: dist/3105-Midnight-v3.1-FilzaHub-Build14-unsigned.ipa
+          if-no-files-found: error

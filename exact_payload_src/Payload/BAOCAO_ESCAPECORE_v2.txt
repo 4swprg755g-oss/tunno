@@ -1,0 +1,152 @@
+════════════════════════════════════════════════════════════════════
+OGIOS / 3105 — ESCAPECORE v2
+Báo cáo kỹ thuật
+Ngày: 2026-12-19
+════════════════════════════════════════════════════════════════════
+
+1. NGUỒN ĐÃ ĐỌC
+────────────────────────────────────────────────────────────────────
+Repo của anh (commit ffea604):
+  · .github/workflows/build-3105-midnight-ipa.yml
+  · overrides/{apply_filza_toolbox,apply_schema9_read_compat,
+    install_filzaslop,timing}.py
+  · overrides/FilzaAdvancedToolbox.swift (987 dòng), FilzaHubView.swift
+  · overrides/FilzaSlopBridge.m, các file view override
+
+Source gốc được dùng để test (pinned trong workflow):
+  YangJiiii/3105 @ a72617ed4c764a65d8aac1e91aca95231e72a2cb
+  (đã clone, checkout đúng commit, chạy patch trên đó)
+
+4 nguồn tham khảo:
+  · forcequitOS/worse_query      (Objective-C, GPL-3.0, ~150 dòng)
+  · kolbicz/WQFiles              (Objective-C, GPL-3.0, WQAccess 4.9k dòng)
+  · sasobhabha/Gester            (Objective-C, MIT, escape + gestalt)
+  · 0xjohnnydev/MobileHouseArrest-PoC (+ FilzaSlop, airlift)
+
+
+2. TÁC GIẢ NÀO ĐÓNG GÓP GÌ
+────────────────────────────────────────────────────────────────────
+forcequitOS / worse_query
+  Cơ chế: containermanagerd class-7 (app group). App xin container của
+  chính App Group mình, nhưng trước đó đổi Library/Caches của group
+  thành symlink trỏ tới thư mục đích → token cấp ra phủ lên thư mục đích.
+  Tham số: class 7, part 3 (Library/Caches),
+           flags 0x0000008000000000 (iOS 27) / 0x0000000800000000 (iOS 26).
+  Phạm vi: Data/Application, Data/PluginKitPlugin, Data/InternalDaemon,
+           Shared/AppGroup, và trên iOS 27 thêm containers/Data/System,
+           containers/Shared/SystemGroup.
+  Yêu cầu: entitlement com.apple.security.application-groups.
+
+kolbicz / WQFiles
+  Không copy code, lấy kiến trúc:
+  · nhiều route xếp lớp, route nào fail thì rơi xuống route sau
+  · cache swap phải có lock + marker + phục hồi (app chết giữa lúc swap
+    sẽ làm hỏng Caches của cả App Group → mọi app chung group bị ảnh hưởng)
+  · quyết định route theo major version, không thử mò
+  · trạng thái route phải hiện được cho người dùng đọc
+  → những điểm này nằm trong worse_query.m (flock + OGSwapEnd + recover)
+    và EscapeCore.swift (route/status).
+
+sasobhabha / Gester
+  · xác nhận cần entitlement app group trên 27.x mới qua được class-7
+  · đường class-2 cho container app khi không có app group
+  · cách gate theo phiên bản và hiện log từng bước bị sandbox từ chối
+  → nằm trong EscapeCore.activeRoute / worseQueryAvailable và bảng
+    SupportPolicy mới.
+
+0xjohnnydev
+  Đây là backend anh đã dùng (FilzaSlop = MobileHouseArrest class-2).
+  Bổ sung từ repo của tác giả này:
+  · class-13 MobileGestalt system group (part 3, flags 0x8100000000)
+  · activate/consume token qua sandbox_extension_consume
+  → nằm trong mcm_gestalt.m.
+
+
+3. FILE MỚI
+────────────────────────────────────────────────────────────────────
+overrides/escapecore/worse_query.h      2.1 KB  API + mã lỗi
+overrides/escapecore/worse_query.m     14.0 KB  route class-7 + swap an toàn
+overrides/escapecore/mcm_gestalt.h      1.4 KB  API class-13
+overrides/escapecore/mcm_gestalt.m      5.3 KB  route MobileGestalt
+overrides/escapecore/EscapeCore.swift  12.9 KB  điều phối + trạng thái
+overrides/escapecore/OGIOS.entitlements  630 B  app group + get-task-allow
+overrides/apply_escapecore.py          15.3 KB  script ghép (idempotent)
+
+Chi tiết worse_query.m — khác bản PoC gốc ở 3 điểm:
+  a) Caches được RENAME sang Caches.og-wq-saved, không xoá. PoC gốc xoá
+     rồi tạo lại → mất dữ liệu cache của mọi app chung group.
+  b) flock(.og-wq.lock) chống 2 tiến trình swap cùng lúc.
+  c) OGSwapEnd() chạy trong @finally + OGSwapEnd() ở đầu mỗi lần grant
+     → app bị kill giữa chừng vẫn tự lành ở lần mở sau.
+
+Chi tiết mcm_gestalt.m:
+  class 13 · group systemgroup.com.apple.mobilegestaltcache ·
+  part 3 · flags 0x8100000000 · token qua sandbox_extension_consume.
+  Chỉ mở đúng Library/Caches của system group đó, không đi rộng hơn.
+
+
+4. 12 PATCH ĐÃ ÁP (apply_escapecore.py)
+────────────────────────────────────────────────────────────────────
+ #  File                        Nội dung
+ 1  (copy)                      worse_query.h/.m → exploit/
+ 2  (copy)                      mcm_gestalt.h/.m → exploit/
+ 3  (copy)                      EscapeCore.swift → helpers/
+ 4  ThreeOneOSFive-Bridging-Header.h   + 2 import
+ 5  Info.plist                  + OGIOSAppGroups = [group.com.duyle.ogios]
+ 6  project.pbxproj             + 5 file ref, + 3 build file, + 2 group,
+                                + 3 Sources entry
+ 7  App.swift                   + EscapeCore.bootstrap()
+ 8  ContainerStore.swift        + ensureAccess trong listFiles
+ 9  ContainerStore.swift        + ensureAccess trong readTextFile
+10  ContainerStore.swift        + ensureAccess(appDataRoot) trước inode scan
+11  FileManagerService.swift    + ensureAccess trong values()
+12  SupportPolicy.swift         iOS 26 → 26.0–26.7.x, iOS 27 → luôn hỗ trợ
+    SettingsView.swift          + mục "Escape engine"
+
+Tất cả patch đều assert anchor đúng 1 lần (giống style script hiện có của
+anh: raise SystemExit nếu source khác đi). Chạy lần 2: 11 dòng "skip".
+
+
+5. KẾT QUẢ KIỂM
+────────────────────────────────────────────────────────────────────
+[OK] apply_escapecore.py trên upstream a72617e         → 12/12 patch
+[OK] chạy lần 2                                        → 11 skip, 0 thay đổi
+[OK] pipeline đầy đủ (UI → schema9 → toolbox → FilzaSlop → EscapeCore)
+                                                       → không xung đột anchor
+[OK] project.pbxproj: parse bằng pbxproj parser thật    → OK
+[OK] Sources build phase chứa 3105W200/201/202         → 3/3
+[OK] fileRef không treo, ngoặc cân bằng                 → OK
+[OK] YAML workflow parse                                → 12 step, đúng thứ tự
+[OK] Info.plist CFBundleIdentifier giữ nguyên
+     com.apple.mobile.MobileHouseArrest                → OK
+[OK] bridging header có cả 2 header mới                → OK
+
+[CHƯA] biên dịch bằng Xcode — môi trường build không có Xcode/iPhoneOS SDK.
+       Code đã được rà cú pháp thủ công + kiểm ngoặc, nhưng lần build đầu
+       vẫn có thể vướng lỗi biên dịch nhỏ. Cần log Actions để chốt.
+[CHƯA] chạy trên máy thật — không có thiết bị iOS.
+
+
+6. RỦI RO ĐÃ BIẾT
+────────────────────────────────────────────────────────────────────
+R1. Không có App Group trong profile → worse_query tự tắt, chỉ còn MHA.
+    Không crash. Settings sẽ ghi "Route: MobileHouseArrest".
+R2. iOS 27.3+ vá worse_query → chỉ còn MHA cho tới khi gắn hotd0g.
+R3. class-13 chỉ đụng MobileGestalt cache, không phải cửa đọc container.
+R4. GPL-3.0: worse_query là GPL → project thành derivative GPL-3.0.
+R5. Nếu Apple đổi tên symbol trong libsystem_containermanager → route trả
+    lỗi "container_query symbols missing", app vẫn chạy bình thường.
+R6. Swap Caches ảnh hưởng mọi app chung App Group. Đã giảm thiểu bằng
+    rename + lock + recover, nhưng đây vẫn là thao tác có rủi ro nếu app
+    bị kill đúng lúc swap — lần mở sau tự phục hồi.
+
+
+7. BƯỚC TIẾP THEO (nếu anh muốn)
+────────────────────────────────────────────────────────────────────
+A. Gắn hotd0g (lostfnm) như route thứ ba — phủ iOS 27.3+ qua siriactionsd
+   + bookmark FileProvider. Cần ~1700 dòng + UI chọn folder carrier.
+B. Đưa class-7 (app group) vào màn hình quét để liệt kê App Group của app
+   khác, không chỉ đọc khi biết đường dẫn.
+C. Bổ sung nút "Test access" trong Settings: ghi thử 1 file vào từng vùng,
+   hiện kết quả từng vùng — để anh debug nhanh trên máy người dùng.
+════════════════════════════════════════════════════════════════════

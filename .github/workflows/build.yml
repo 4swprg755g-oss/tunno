@@ -1,10 +1,10 @@
-name: Auto Build Single IPA (App3105)
+name: Auto Build Single IPA (OGIOSBUILDEscapeCorev2)
 on:
   push:
     branches: [ "**" ]
   workflow_dispatch: {}
 concurrency:
-  group: build-App3105-${{ github.ref }}
+  group: build-OGIOSBUILDEscapeCorev2-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build-ipa:
@@ -14,15 +14,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Package Single Exact IPA (Preserve Mach-O +x & Original Payload)
         run: |
-          rm -rf Payload "App3105.ipa"
+          rm -rf Payload "OGIOSBUILDEscapeCorev2.ipa"
           mkdir -p Payload
           cp -Rp exact_payload_src/Payload/. Payload/
           find Payload -type f -exec file {} + | grep "Mach-O" | cut -d: -f1 | xargs -I {} chmod 755 "{}" || true
-          zip -qry "App3105.ipa" Payload
-          ls -lh "App3105.ipa"
+          zip -qry "OGIOSBUILDEscapeCorev2.ipa" Payload
+          ls -lh "OGIOSBUILDEscapeCorev2.ipa"
       - name: Upload Single IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: "App3105-Single-IPA"
-          path: "App3105.ipa"
+          name: "OGIOSBUILDEscapeCorev2-Single-IPA"
+          path: "OGIOSBUILDEscapeCorev2.ipa"
           if-no-files-found: error

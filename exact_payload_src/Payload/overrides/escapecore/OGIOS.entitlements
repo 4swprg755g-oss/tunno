@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- OGIOS EscapeCore v2: entitlements needed by worse_query.
+	     The App Group must exist in the Apple Developer account AND be present in
+	     the provisioning profile used to sign, otherwise iOS refuses the
+	     container and worse_query is skipped automatically (MHA keeps working). -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.duyle.ogios</string>
+	</array>
+	<key>get-task-allow</key>
+	<true/>
+</dict>
+</plist>

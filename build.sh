@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 
-PROJECT_NAME="App3105"
-SCHEME_NAME="App3105"
+PROJECT_NAME="OGIOSBUILDEscapeCorev2"
+SCHEME_NAME="OGIOSBUILDEscapeCorev2"
 BUILD_DIR="build"
 
 rm -rf "$BUILD_DIR" Payload "$PROJECT_NAME.ipa"

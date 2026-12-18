@@ -1,0 +1,172 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		B20000020000000000001000 /* OGIOSBUILDEscapeCorev2App.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001000 /* OGIOSBUILDEscapeCorev2App.swift */; };
+		B20000020000000000001002 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001002 /* Contents.json */; };
+		B20000020000000000001003 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001003 /* Contents.json */; };
+		B20000020000000000001004 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001004 /* Contents.json */; };
+		B20000020000000000001005 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001005 /* Contents.json */; };
+		B20000020000000000001006 /* Contents.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001006 /* Contents.json */; };
+		B20000020000000000001007 /* Color++.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001007 /* Color++.swift */; };
+		B20000020000000000001008 /* CreditsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001008 /* CreditsView.swift */; };
+		B20000020000000000001009 /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001009 /* LogView.swift */; };
+		B20000020000000000001010 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001010 /* MainView.swift */; };
+		B20000020000000000001011 /* MenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001011 /* MenuView.swift */; };
+		B20000020000000000001012 /* PersistenceHelperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001012 /* PersistenceHelperView.swift */; };
+		B20000020000000000001013 /* PopupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001013 /* PopupView.swift */; };
+		B20000020000000000001014 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001014 /* SettingsView.swift */; };
+		B20000020000000000001015 /* TrollHelperOTAView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001015 /* TrollHelperOTAView.swift */; };
+		B20000020000000000001016 /* UnsandboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001016 /* UnsandboxView.swift */; };
+		B20000020000000000001017 /* Defaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001017 /* Defaults.swift */; };
+		B20000020000000000001018 /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001018 /* Device.swift */; };
+		B20000020000000000001019 /* InstalledApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001019 /* InstalledApp.swift */; };
+		B20000020000000000001020 /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001020 /* Logger.swift */; };
+		B20000020000000000001022 /* escalate.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001022 /* escalate.c */; };
+		B20000020000000000001024 /* install.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001024 /* install.m */; };
+		B20000020000000000001026 /* remount.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001026 /* remount.m */; };
+		B20000020000000000001028 /* run.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001028 /* run.m */; };
+		B20000020000000000001030 /* update.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001030 /* update.m */; };
+		B20000020000000000001031 /* Extract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001031 /* Extract.swift */; };
+		B20000020000000000001032 /* Installation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001032 /* Installation.swift */; };
+		B20000020000000000001033 /* Update.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001033 /* Update.swift */; };
+		B20000020000000000001035 /* ExploitBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001035 /* ExploitBridge.m */; };
+		B20000020000000000001037 /* KernelHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001037 /* KernelHelper.m */; };
+		B20000020000000000001039 /* patchfinder.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000001039 /* patchfinder.c */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000001 /* OGIOSBUILDEscapeCorev2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "OGIOSBUILDEscapeCorev2.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000010000000000001000 /* OGIOSBUILDEscapeCorev2App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/OGIOSBUILDEscapeCorev2App.swift"; sourceTree = "<group>"; };
+		A10000010000000000001001 /* OGIOSBUILDEscapeCorev2-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/OGIOSBUILDEscapeCorev2-Bridging-Header.h"; sourceTree = "<group>"; };
+		A10000010000000000001002 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OGIOSBUILDEscapeCorev2/Assets.xcassets/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001003 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OGIOSBUILDEscapeCorev2/Assets.xcassets/AccentColor.colorset/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001004 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OGIOSBUILDEscapeCorev2/Assets.xcassets/AppIcon.appiconset/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001005 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OGIOSBUILDEscapeCorev2/Assets.xcassets/Icon.imageset/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001006 /* Contents.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OGIOSBUILDEscapeCorev2/Preview Content/Preview Assets.xcassets/Contents.json"; sourceTree = "<group>"; };
+		A10000010000000000001007 /* Color++.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/Extensions/Color++.swift"; sourceTree = "<group>"; };
+		A10000010000000000001008 /* CreditsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/CreditsView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001009 /* LogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/LogView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001010 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/MainView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001011 /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/MenuView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001012 /* PersistenceHelperView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/PersistenceHelperView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001013 /* PopupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/PopupView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001014 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/SettingsView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001015 /* TrollHelperOTAView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/TrollHelperOTAView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001016 /* UnsandboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/UI/UnsandboxView.swift"; sourceTree = "<group>"; };
+		A10000010000000000001017 /* Defaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/Models/Defaults.swift"; sourceTree = "<group>"; };
+		A10000010000000000001018 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/Models/Device.swift"; sourceTree = "<group>"; };
+		A10000010000000000001019 /* InstalledApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/Models/InstalledApp.swift"; sourceTree = "<group>"; };
+		A10000010000000000001020 /* Logger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/Models/Logger.swift"; sourceTree = "<group>"; };
+		A10000010000000000001021 /* escalate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/Installer/escalate.h"; sourceTree = "<group>"; };
+		A10000010000000000001022 /* escalate.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "OGIOSBUILDEscapeCorev2/Installer/escalate.c"; sourceTree = "<group>"; };
+		A10000010000000000001023 /* install.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/Installer/install.h"; sourceTree = "<group>"; };
+		A10000010000000000001024 /* install.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "OGIOSBUILDEscapeCorev2/Installer/install.m"; sourceTree = "<group>"; };
+		A10000010000000000001025 /* remount.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/Installer/remount.h"; sourceTree = "<group>"; };
+		A10000010000000000001026 /* remount.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "OGIOSBUILDEscapeCorev2/Installer/remount.m"; sourceTree = "<group>"; };
+		A10000010000000000001027 /* run.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/Installer/run.h"; sourceTree = "<group>"; };
+		A10000010000000000001028 /* run.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "OGIOSBUILDEscapeCorev2/Installer/run.m"; sourceTree = "<group>"; };
+		A10000010000000000001029 /* update.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/Installer/update.h"; sourceTree = "<group>"; };
+		A10000010000000000001030 /* update.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "OGIOSBUILDEscapeCorev2/Installer/update.m"; sourceTree = "<group>"; };
+		A10000010000000000001031 /* Extract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/Installer/Extract.swift"; sourceTree = "<group>"; };
+		A10000010000000000001032 /* Installation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/Installer/Installation.swift"; sourceTree = "<group>"; };
+		A10000010000000000001033 /* Update.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OGIOSBUILDEscapeCorev2/Installer/Update.swift"; sourceTree = "<group>"; };
+		A10000010000000000001034 /* ExploitBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/Exploitation/ExploitBridge.h"; sourceTree = "<group>"; };
+		A10000010000000000001035 /* ExploitBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "OGIOSBUILDEscapeCorev2/Exploitation/ExploitBridge.m"; sourceTree = "<group>"; };
+		A10000010000000000001036 /* KernelHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/Exploitation/KernelHelper.h"; sourceTree = "<group>"; };
+		A10000010000000000001037 /* KernelHelper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "OGIOSBUILDEscapeCorev2/Exploitation/KernelHelper.m"; sourceTree = "<group>"; };
+		A10000010000000000001038 /* patchfinder.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/patchfinder/patchfinder.h"; sourceTree = "<group>"; };
+		A10000010000000000001039 /* patchfinder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "OGIOSBUILDEscapeCorev2/patchfinder/patchfinder.c"; sourceTree = "<group>"; };
+		A10000010000000000001040 /* external.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OGIOSBUILDEscapeCorev2/External/include/external.h"; sourceTree = "<group>"; };
+		A10000010000000000001041 /* .gitkeep */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OGIOSBUILDEscapeCorev2/External/lib/.gitkeep"; sourceTree = "<group>"; };
+		A10000010000000000001042 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "OGIOSBUILDEscapeCorev2/Resources/Info.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXNativeTarget section */
+		T00000000000000000000001 /* OGIOSBUILDEscapeCorev2 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00000000000000000000002 /* Build configuration list */;
+			buildPhases = (
+				P00000000000000000000001 /* Sources */,
+				P00000000000000000000002 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = "OGIOSBUILDEscapeCorev2";
+			productName = "OGIOSBUILDEscapeCorev2";
+			productReference = A00000000000000000000001 /* OGIOSBUILDEscapeCorev2.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXSourcesBuildPhase section */
+		P00000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B20000020000000000001000 /* OGIOSBUILDEscapeCorev2App.swift in Sources */,
+				B20000020000000000001007 /* Color++.swift in Sources */,
+				B20000020000000000001008 /* CreditsView.swift in Sources */,
+				B20000020000000000001009 /* LogView.swift in Sources */,
+				B20000020000000000001010 /* MainView.swift in Sources */,
+				B20000020000000000001011 /* MenuView.swift in Sources */,
+				B20000020000000000001012 /* PersistenceHelperView.swift in Sources */,
+				B20000020000000000001013 /* PopupView.swift in Sources */,
+				B20000020000000000001014 /* SettingsView.swift in Sources */,
+				B20000020000000000001015 /* TrollHelperOTAView.swift in Sources */,
+				B20000020000000000001016 /* UnsandboxView.swift in Sources */,
+				B20000020000000000001017 /* Defaults.swift in Sources */,
+				B20000020000000000001018 /* Device.swift in Sources */,
+				B20000020000000000001019 /* InstalledApp.swift in Sources */,
+				B20000020000000000001020 /* Logger.swift in Sources */,
+				B20000020000000000001022 /* escalate.c in Sources */,
+				B20000020000000000001024 /* install.m in Sources */,
+				B20000020000000000001026 /* remount.m in Sources */,
+				B20000020000000000001028 /* run.m in Sources */,
+				B20000020000000000001030 /* update.m in Sources */,
+				B20000020000000000001031 /* Extract.swift in Sources */,
+				B20000020000000000001032 /* Installation.swift in Sources */,
+				B20000020000000000001033 /* Update.swift in Sources */,
+				B20000020000000000001035 /* ExploitBridge.m in Sources */,
+				B20000020000000000001037 /* KernelHelper.m in Sources */,
+				B20000020000000000001039 /* patchfinder.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		P00000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B20000020000000000001002 /* Contents.json in Resources */,
+				B20000020000000000001003 /* Contents.json in Resources */,
+				B20000020000000000001004 /* Contents.json in Resources */,
+				B20000020000000000001005 /* Contents.json in Resources */,
+				B20000020000000000001006 /* Contents.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D00000000000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "OGIOSBUILDEscapeCorev2/Resources/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = "15.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.studiotun.ogiosbuildescapecorev2";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "OGIOSBUILDEscapeCorev2/OGIOSBUILDEscapeCorev2-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+	};
+	rootObject = R00000000000000000000001 /* Project object */;
+}

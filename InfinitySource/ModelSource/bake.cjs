@@ -1,0 +1,6 @@
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path')
+const core=fs.readFileSync(path.join(__dirname,'FormaCore.js'),'utf8')
+const api=vm.runInNewContext(core+'\nFormaNative',{})
+const dest=path.join(__dirname,'..','Resources')
+fs.writeFileSync(path.join(dest,'FormaCore.js'),core)
+for(const g of ['M','F'])fs.writeFileSync(path.join(dest,'Forma'+g+'.bin'),api.bake(g))

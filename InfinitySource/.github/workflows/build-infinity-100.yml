@@ -1,0 +1,129 @@
+name: Build Infinity 10.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'MidnightInfinity.xcodeproj/**'
+      - 'Host/**'
+      - 'InfinityUI/**'
+      - 'Resources/**'
+      - 'Info.plist'
+      - '.github/workflows/build-infinity-100.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate project and resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          plutil -lint Info.plist MidnightInfinity.xcodeproj/project.pbxproj
+          xcodebuild -project MidnightInfinity.xcodeproj -list
+          node --check Resources/FormaCore.js
+          node --check Resources/AimDrag.js
+          test -s Resources/TheSpectre.mp3
+          test -s Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          for f in Resources/{FormaM,FormaF,avatar_default,avatar_46096}.bin; do test -s "$f"; done
+      - name: Build iOS Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_status=0
+          xcodebuild -project MidnightInfinity.xcodeproj -scheme MidnightInfinity \
+            -destination 'generic/platform=iOS' -configuration Release -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/Derived" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/Output" build \
+            2>&1 | tee "$RUNNER_TEMP/infinity-100.log" || build_status=$?
+          if [ "$build_status" -ne 0 ]; then
+          set +e
+          python3 - <<'PY'
+          from pathlib import Path
+          import html, os, re
+          log = Path(os.environ['RUNNER_TEMP']) / 'infinity-100.log'
+          if not log.is_file():
+              raise SystemExit(0)
+          workspace = os.environ['GITHUB_WORKSPACE'].rstrip('/') + '/'
+          location = re.compile(r'^(.+?\.(?:swift|m|mm|h|c|cpp|cc|metal)):(\d+)(?::(\d+))?:\s*(?:fatal )?error:\s*(.+)$', re.I)
+          unlocated = re.compile(r'^(?:.{1,240}?: )?(?:fatal )?error:\s*(.+)$', re.I)
+          def safe(value):
+              text = re.sub(r'[^\x20-\x7e\u00a0-\uffff]', ' ', value).strip()
+              return re.sub(r'(?:github_pat_|gh[pousr]_)[a-zA-Z0-9_]+', '[redacted]', text)[:500]
+          def escape(value):
+              return value.replace('%','%25').replace(':','%3A').replace(',','%2C')
+          found, other = [], []
+          with log.open(errors='replace') as lines:
+              for raw in lines:
+                  line = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', raw[:4096]).strip()
+                  if match := location.match(line):
+                      path, row, column, message = match.groups()
+                      path = path[len(workspace):] if path.startswith(workspace) else path
+                      if path.startswith('/') or '..' in path.split('/'):
+                          path = Path(path).name
+                      item = (safe(path), row, column, safe(message))
+                      if item not in found:
+                          found.append(item)
+                      if len(found) >= 6:
+                          break
+                  elif len(other) < 3 and unlocated.match(line):
+                      other.append(('', '', '', safe(line)))
+          items = found or other
+          first = None
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print('## Xcode · Lỗi biên dịch', file=summary)
+              if not items:
+                  print('Không tìm thấy dòng lỗi cụ thể. Mở nhật ký trong **Artifacts → Infinity-10.0-log**.', file=summary)
+              for path, row, col, detail in items:
+                  link = ''
+                  if path:
+                      link = ',file=' + escape(path) + ',line=' + row + (',col=' + col if col else '')
+                      detail = Path(path).name + ':' + row + (':' + col if col else '') + ' — ' + detail
+                  if first is None:
+                      first = detail
+                  print('::error title=Xcode' + link + '::' + detail.replace('%','%25'))
+                  print('<pre>' + html.escape(detail) + '</pre>', file=summary)
+              if items:
+                  print('Nhật ký đầy đủ trong **Artifacts → Infinity-10.0-log**.', file=summary)
+          if first:
+              print('Xcode | ' + first.replace('##[', '# ['))
+          else:
+              print('Xcode | Xem nhật ký đầy đủ trong Artifacts.')
+          PY
+          exit "$build_status"
+          fi
+      - name: Verify application and package IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/Output/MidnightInfinity.app"
+          test -s "$app/Info.plist"
+          xcrun lipo "$app/MidnightInfinity" -verify_arch arm64
+          for f in Resources/*.bin Resources/FormaCore.js Resources/AimDrag.js Resources/TheSpectre.mp3; do cmp "$f" "$app/$(basename "$f")"; done
+          mkdir -p "$RUNNER_TEMP/Pack/Payload"
+          ditto "$app" "$RUNNER_TEMP/Pack/Payload/MidnightInfinity.app"
+          cd "$RUNNER_TEMP/Pack"
+          zip -Xqry "$RUNNER_TEMP/Infinity.ipa" Payload
+          unzip -tq "$RUNNER_TEMP/Infinity.ipa"
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v6
+        with:
+          name: Infinity-10.0-IPA
+          path: ${{ runner.temp }}/Infinity.ipa
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Infinity-10.0-log
+          path: ${{ runner.temp }}/infinity-100.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,14 @@
+{
+  "name": "forma-local-core",
+  "private": true,
+  "version": "10.0.0",
+  "scripts": {
+    "build": "node build.cjs && node bake.cjs"
+  },
+  "dependencies": {
+    "three": "0.174.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

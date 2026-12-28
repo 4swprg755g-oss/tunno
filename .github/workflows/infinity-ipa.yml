@@ -1,0 +1,157 @@
+# Infinity IPA Builder v3
+name: Infinity IPA
+run-name: Infinity IPA · ${{ inputs.ticket }}
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Build request ID
+        required: true
+        type: string
+      digest:
+        description: SHA-256 of extracted source manifest
+        required: true
+        type: string
+      scheme:
+        description: Xcode scheme (blank for automatic)
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  build:
+    name: iOS · Release
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout extracted source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /InfinitySource/
+          sparse-checkout-cone-mode: false
+      - name: Verify source files
+        env:
+          SOURCE_SHA: ${{ inputs.digest }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,os,stat,unicodedata
+          root=Path('InfinitySource')
+          if not root.is_dir() or root.is_symlink(): raise SystemExit("Missing source folder")
+          manifest=[]
+          total=0
+          for p in root.rglob('*'):
+              if p.is_symlink(): raise SystemExit("Unexpected symlink in project")
+              if p.is_dir(): continue
+              if not p.is_file(): raise SystemExit("Unsupported source file")
+              total+=p.stat().st_size
+              if total>300*1024**2 or len(manifest)>=8000: raise SystemExit("Source folder too large")
+              digest=hashlib.sha256()
+              with p.open('rb') as raw:
+                  for block in iter(lambda:raw.read(1024*1024),b''):digest.update(block)
+              mode='100755' if p.stat().st_mode & stat.S_IXUSR else '100644'
+              name=unicodedata.normalize('NFC',p.relative_to(root).as_posix()).encode().hex()
+              manifest.append(f'{mode} {digest.hexdigest()} {name}')
+          data=('\n'.join(sorted(manifest))+'\n').encode()
+          if not manifest or hashlib.sha256(data).hexdigest()!=os.environ['SOURCE_SHA']:
+              raise SystemExit("Source differs from the extracted project. Check the commit and Git attributes.")
+          print(f"Verified {len(manifest)} files, {total} bytes")
+          PY
+      - name: Prepare Xcode project
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess, json, os, shutil
+          root=Path('InfinitySource').resolve()
+          def candidates():
+              options=[]
+              for p in root.rglob('*'):
+                  if any(t.lower().endswith(('.xcodeproj','.xcworkspace')) or t in ('Pods','Carthage','.build') for t in p.relative_to(root).parts[:-1]): continue
+                  if p.suffix=='.xcworkspace' and (p/'contents.xcworkspacedata').is_file(): kind=0
+                  elif p.suffix=='.xcodeproj' and (p/'project.pbxproj').is_file(): kind=1
+                  elif p.is_file() and p.name in ('project.yml','project.yaml'): kind=2
+                  else: continue
+                  options.append((len(p.relative_to(root).parts),kind,p))
+              return sorted(options)
+          found=candidates()
+          if not found: raise SystemExit("Missing project.yml, .xcodeproj or .xcworkspace")
+          level,kind,proj=found[0]
+          if kind==2:
+              if not shutil.which('xcodegen'):
+                  subprocess.run(['brew','install','xcodegen'],check=True)
+              subprocess.run(['xcodegen','generate','--spec',proj.name],cwd=proj.parent,check=True)
+              generated=[it for it in candidates() if it[1]<2 and it[2].parent==proj.parent]
+              if not generated: raise SystemExit("No project created by XcodeGen")
+              level,kind,proj=generated[0]
+          (Path(os.environ['RUNNER_TEMP'])/'infinity-project.json').write_text(json.dumps([kind,str(proj)]))
+          print("Selected project",proj.name)
+          PY
+      - name: Build Release for iPhone
+        env:
+          BUILD_SCHEME: ${{ inputs.scheme }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' 2>&1 | tee "$RUNNER_TEMP/infinity-build.log"
+          from pathlib import Path
+          import json, os, subprocess, sys
+          temp=Path(os.environ['RUNNER_TEMP'])
+          kind,p=json.loads((temp/'infinity-project.json').read_text())
+          project=Path(p)
+          base=['xcodebuild','-workspace' if kind==0 else '-project',str(project)]
+          requested=os.environ.get('BUILD_SCHEME','').strip()
+          if kind==1 and project.stem=='MidnightInfinity' and requested in ('','MidnightInfinity'):
+              args=['-target','MidnightInfinity']
+          else:
+              raw=subprocess.check_output(base+['-list','-json'],cwd=project.parent,text=True)
+              meta=json.loads(raw)['workspace' if kind==0 else 'project']
+              schemes=meta.get('schemes') or []
+              targets=meta.get('targets') or []
+              choice=requested or (project.stem if project.stem in schemes else next((n for n in schemes if not n.lower().endswith(('tests','uitests'))),''))
+              if choice and choice in schemes:
+                  args=['-scheme',choice,'-destination','generic/platform=iOS','-derivedDataPath',str(temp/'InfinityDerived')]
+              elif kind==1 and not requested and targets:
+                  args=['-target',project.stem if project.stem in targets else targets[0]]
+              else: raise SystemExit('Select a shared scheme. Available: '+', '.join(schemes))
+          cmd=base+args+['-sdk','iphoneos','-configuration','Release','ARCHS=arm64','ONLY_ACTIVE_ARCH=NO',
+               'CODE_SIGN_IDENTITY=','CODE_SIGNING_ALLOWED=NO','CODE_SIGNING_REQUIRED=NO',
+               'CONFIGURATION_BUILD_DIR='+str(temp/'InfinityOut'),'build']
+          sys.exit(subprocess.run(cmd,cwd=project.parent).returncode)
+          PY
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          shopt -s nullglob
+          apps=(InfinityOut/*.app)
+          if [[ ${#apps[@]} != 1 ]]; then echo "::error::Expected one iOS application in Release output"; exit 1; fi
+          app="${apps[0]}"
+          plutil -lint "$app/Info.plist"
+          exe="$(plutil -extract CFBundleExecutable raw -o - "$app/Info.plist")"
+          xcrun lipo "$app/$exe" -verify_arch arm64
+          mkdir -p Payload
+          ditto "$app" "Payload/$(basename "$app")"
+          zip -qry Infinity.ipa Payload
+          unzip -tq Infinity.ipa
+      - name: Upload IPA
+        uses: actions/upload-artifact@v6
+        with:
+          name: Infinity-IPA
+          path: ${{ runner.temp }}/Infinity.ipa
+          if-no-files-found: error
+          retention-days: 14
+      - name: Save build log
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Infinity-build-log
+          path: ${{ runner.temp }}/infinity-build.log
+          if-no-files-found: ignore
+          retention-days: 5

@@ -49,6 +49,8 @@ struct CustomAvatarProfile: Identifiable, Codable {
     var dragValues: [Float]? = nil
     var dragY: Float? = nil
     var editedPositionAxes: [Int]? = nil
+    var headPose: [String:Float]? = nil
+    var linkR8: Bool? = nil
     var r8Edits: [Int:Float]? = nil
     var resolvedColumns: [String:Bool] {
         var resolved = columns ?? [:]
@@ -212,6 +214,8 @@ enum AvatarNumbers {
         0.0063402848318219185, 0.04125555604696274, -0.03703489899635315, 0.9984418749809265,
         1.0000004768371582, 1.0000001192092896, 0.9999997615814209
     ]
+    // B column in Infinity-Bones.csv. Keep all four serialized components exactly.
+    static let r8Linked: [Float] = [-0.3850825, -0.07463853, -2.822106e-7, 0, 0.6863212, 0.0000036239078, 9.350973e-7, 1.5, 1.5, 1.5]
     struct Slot {
         let title: String
         let bone: BodyLayout.Bone
@@ -241,7 +245,14 @@ enum AvatarNumbers {
     static func applyR8(_ profile:CustomAvatarProfile, to source:Data, name:String) throws -> PatchResult {
         guard profile.preset == .aimR8, profile.safeToImport else { throw Issue("Kiểm tra các số của AIM R8.") }
         let original = try resolveR8(source)
-        let edits = profile.r8Edits ?? [:]
+        if profile.linkR8 == true {
+            guard original.both.allSatisfy({ $0.bone.name == "bone_Head" && $0.bone.parent == 2753558450 })
+            else { throw Issue("Chưa xác nhận liên kết R8 về thân trên.") }
+        }
+        var edits = profile.r8Edits ?? [:]
+        if profile.linkR8 == true {
+            for (i,value) in r8Linked.enumerated() where edits[i] == nil { edits[i] = value }
+        }
         let slots = edits.keys.sorted()
         var output = source
         var rows: [PatchChangeRow] = []
@@ -270,6 +281,7 @@ enum AvatarNumbers {
             }
         }
         var lines = ["AIM R8 · Nam và Nữ"]
+        if profile.linkR8 == true { lines.append("bone_Left_Weapon → bone_Head · Cha bone_Spine1") }
         if slots.isEmpty { lines.append("Giữ nguyên dữ liệu điểm gắn trong tệp.") }
         else {
             lines.append("Đã kiểm tra \(slots.count) thông số trên mỗi nhân vật.")

@@ -58,8 +58,8 @@ struct FormaBodyTab: View {
                 Label("Nạp",systemImage:"doc.badge.plus").font(.subheadline.bold()).frame(minHeight:40)
             }.accessibilityLabel("Nạp tệp từ iPhone hoặc iCloud")
             Menu {
-                Button("Xuất assetindexer · Lưới tự động") { session.exportSurface(allowUnchanged:true) }.disabled(session.source == nil)
-                Button("Xuất bản Xương để chỉnh tiếp") { session.exportFile(model:false) }.disabled(session.source == nil)
+                Button("Xuất assetindexer · Giữ thông số xương") { session.exportFile(model:false) }.disabled(session.source == nil)
+                Button("Xuất bản lưới · Chuyển sang ma trận") { session.exportSurface(allowUnchanged:true) }.disabled(session.source == nil)
                 Button("Xuất mẫu GLB") { session.exportFile(model: true) }
                 Button("So sánh với bản xuất", action: compare).disabled(session.source == nil)
             } label: {

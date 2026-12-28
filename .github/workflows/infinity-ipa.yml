@@ -1,16 +1,18 @@
-# Infinity IPA Builder v3
+# Infinity IPA Builder v9
 name: Infinity IPA
 run-name: Infinity IPA · ${{ inputs.ticket }}
 on:
   workflow_dispatch:
     inputs:
       ticket:
-        description: Build request ID
-        required: true
+        description: Mã lượt chạy
+        required: false
+        default: manual
         type: string
       digest:
-        description: SHA-256 of extracted source manifest
-        required: true
+        description: Để trống để dùng InfinitySource đã lưu từ Builder
+        required: false
+        default: ''
         type: string
       scheme:
         description: Xcode scheme (blank for automatic)
@@ -21,13 +23,25 @@ permissions:
   contents: read
 jobs:
   build:
-    name: iOS · Release
-    runs-on: macos-15
+    name: iOS · Release · macOS 26 · Apple Silicon
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:
         shell: bash
     steps:
+      - name: Verify macOS 26 and Apple Silicon
+        shell: bash
+        run: |
+          set -euo pipefail
+          os="$(sw_vers -productVersion)"
+          cpu="$(uname -m)"
+          printf 'Runner · macOS %s · %s\n' "$os" "$cpu"
+          printf '### Máy build\n\nmacOS %s · %s · `macos-26`\n' "$os" "$cpu" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${os%%.*}" != "26" || "$cpu" != "arm64" ]]; then
+            echo "::error::Cần macOS 26 và Apple Silicon (arm64). Đã dừng trước khi chạy Xcode."
+            exit 1
+          fi
       - name: Checkout extracted source
         uses: actions/checkout@v6
         with:
@@ -41,7 +55,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib,os,stat,unicodedata
+          import hashlib,os,stat,subprocess,unicodedata
           root=Path('InfinitySource')
           if not root.is_dir() or root.is_symlink(): raise SystemExit("Missing source folder")
           manifest=[]
@@ -59,7 +73,22 @@ jobs:
               name=unicodedata.normalize('NFC',p.relative_to(root).as_posix()).encode().hex()
               manifest.append(f'{mode} {digest.hexdigest()} {name}')
           data=('\n'.join(sorted(manifest))+'\n').encode()
-          if not manifest or hashlib.sha256(data).hexdigest()!=os.environ['SOURCE_SHA']:
+          expected=os.environ['SOURCE_SHA']
+          if not manifest: raise SystemExit("Empty project")
+          if not expected or expected.startswith("tree:"):
+              def git(*args):
+                  return subprocess.check_output(["git",*args])
+              name=git("rev-parse","HEAD:InfinitySource").decode().strip()
+              if expected and expected!="tree:"+name:
+                  raise SystemExit("Different source tree selected. Check the branch.")
+              marker=git("show","HEAD:.infinity-build/source-tree.txt")
+              if marker!=f"Infinity Builder v3\n{name}\n".encode():
+                  raise SystemExit("Builder marker does not match the committed source.")
+              tracked=git("ls-tree","-r","-z","--name-only","HEAD:InfinitySource").split(b"\x00")
+              if len(manifest)!=len(tracked)-1 or git("status","--porcelain","--untracked-files=all","--","InfinitySource/"):
+                  raise SystemExit("Working copy differs from the committed tree.")
+              print("Reusing verified source",name)
+          elif hashlib.sha256(data).hexdigest()!=expected:
               raise SystemExit("Source differs from the extracted project. Check the commit and Git attributes.")
           print(f"Verified {len(manifest)} files, {total} bytes")
           PY
@@ -99,7 +128,8 @@ jobs:
           BUILD_SCHEME: ${{ inputs.scheme }}
         run: |
           set -euo pipefail
-          python3 - <<'PY' 2>&1 | tee "$RUNNER_TEMP/infinity-build.log"
+          build_status=0
+          python3 - <<'PY' 2>&1 | tee "$RUNNER_TEMP/infinity-build.log" || build_status=$?
           from pathlib import Path
           import json, os, subprocess, sys
           temp=Path(os.environ['RUNNER_TEMP'])
@@ -125,6 +155,62 @@ jobs:
                'CONFIGURATION_BUILD_DIR='+str(temp/'InfinityOut'),'build']
           sys.exit(subprocess.run(cmd,cwd=project.parent).returncode)
           PY
+          if [ "$build_status" -ne 0 ]; then
+          set +e
+          python3 - <<'PY'
+          from pathlib import Path
+          import html, os, re
+          log = Path(os.environ['RUNNER_TEMP']) / 'infinity-build.log'
+          if not log.is_file():
+              raise SystemExit(0)
+          workspace = os.environ['GITHUB_WORKSPACE'].rstrip('/') + '/'
+          location = re.compile(r'^(.+?\.(?:swift|m|mm|h|c|cpp|cc|metal)):(\d+)(?::(\d+))?:\s*(?:fatal )?error:\s*(.+)$', re.I)
+          unlocated = re.compile(r'^(?:.{1,240}?: )?(?:fatal )?error:\s*(.+)$', re.I)
+          def safe(value):
+              text = re.sub(r'[^\x20-\x7e\u00a0-\uffff]', ' ', value).strip()
+              return re.sub(r'(?:github_pat_|gh[pousr]_)[a-zA-Z0-9_]+', '[redacted]', text)[:500]
+          def escape(value):
+              return value.replace('%','%25').replace(':','%3A').replace(',','%2C')
+          found, other = [], []
+          with log.open(errors='replace') as lines:
+              for raw in lines:
+                  line = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', raw[:4096]).strip()
+                  if match := location.match(line):
+                      path, row, column, message = match.groups()
+                      path = path[len(workspace):] if path.startswith(workspace) else path
+                      if path.startswith('/') or '..' in path.split('/'):
+                          path = Path(path).name
+                      item = (safe(path), row, column, safe(message))
+                      if item not in found:
+                          found.append(item)
+                      if len(found) >= 6:
+                          break
+                  elif len(other) < 3 and unlocated.match(line):
+                      other.append(('', '', '', safe(line)))
+          items = found or other
+          first = None
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print('## Xcode · Lỗi biên dịch', file=summary)
+              if not items:
+                  print('Không tìm thấy dòng lỗi cụ thể. Mở nhật ký trong **Artifacts → Infinity-build-log**.', file=summary)
+              for path, row, col, detail in items:
+                  link = ''
+                  if path:
+                      link = ',file=' + escape(path) + ',line=' + row + (',col=' + col if col else '')
+                      detail = Path(path).name + ':' + row + (':' + col if col else '') + ' — ' + detail
+                  if first is None:
+                      first = detail
+                  print('::error title=Xcode' + link + '::' + detail.replace('%','%25'))
+                  print('<pre>' + html.escape(detail) + '</pre>', file=summary)
+              if items:
+                  print('Nhật ký đầy đủ trong **Artifacts → Infinity-build-log**.', file=summary)
+          if first:
+              print('Xcode | ' + first.replace('##[', '# ['))
+          else:
+              print('Xcode | Xem nhật ký đầy đủ trong Artifacts.')
+          PY
+          exit "$build_status"
+          fi
       - name: Package unsigned IPA
         run: |
           set -euo pipefail

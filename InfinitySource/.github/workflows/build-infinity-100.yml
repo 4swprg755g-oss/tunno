@@ -1,6 +1,12 @@
 name: Build Infinity 10.0
 on:
   workflow_dispatch:
+    inputs:
+      use_intel:
+        description: 'Dùng macOS 26 Intel cho riêng lượt này khi thiếu máy Apple Silicon'
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main, master]
     paths:
@@ -14,9 +20,29 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    name: iOS · Release · macOS 26 · ${{ github.event_name == 'workflow_dispatch' && inputs.use_intel == true && 'Intel' || 'Apple Silicon' }}
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.use_intel == true && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 35
     steps:
+      - name: Verify macOS 26 host
+        shell: bash
+        env:
+          SELECTED_HOST: ${{ github.event_name == 'workflow_dispatch' && inputs.use_intel == true && 'macos-26-intel' || 'macos-26' }}
+        run: |
+          set -euo pipefail
+          os="$(sw_vers -productVersion)"
+          cpu="$(uname -m)"
+          case "$SELECTED_HOST" in
+            macos-26) expected=arm64 ;;
+            macos-26-intel) expected=x86_64 ;;
+            *) echo "::error::Máy build không hợp lệ."; exit 1 ;;
+          esac
+          printf 'Runner · macOS %s · %s · %s\n' "$os" "$cpu" "$SELECTED_HOST"
+          printf '### Máy build\n\nmacOS %s · %s · %s\n\niPhone · arm64\n' "$os" "$cpu" "$SELECTED_HOST" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$os" != 26 && "$os" != 26.* ]] || [[ "$cpu" != "$expected" ]]; then
+            echo "::error::GitHub cấp sai hệ điều hành hoặc kiến trúc máy build. Cần $SELECTED_HOST."
+            exit 1
+          fi
       - uses: actions/checkout@v6
         with:
           persist-credentials: false

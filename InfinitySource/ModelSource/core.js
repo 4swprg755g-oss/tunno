@@ -1,7 +1,7 @@
 import {surface} from './surface.js'
 import {decodeHeads,encodeHeads,allowMesh,adjusted,summary} from './head.js'
 import {bake,pose,gltf} from './scene.js'
-import {groups,tabs,slots,offsets,toLocal,positions,neckKeys,groupPosition,maskKeys,poleKeys,rawKeys,shiftKeys,shiftWorld,shiftLocal,parseFile,patched,verifyExport,demo,invisible} from './asset.js'
+import {followHeads,groups,tabs,slots,offsets,toLocal,positions,neckKeys,groupPosition,maskKeys,poleKeys,rawKeys,shiftKeys,shiftWorld,shiftLocal,parseFile,patched,verifyExport,demo,invisible} from './asset.js'
 export {bake}
 import {decode,encode} from './base64.js'
 export {archive} from './zip.js'
@@ -41,11 +41,11 @@ function normalize(){
 function setHead(g,p,whole=false){
  const rig=profile(g)
  if(whole){
-  if(invisible('head',k=>read(g+k)))throw Error('Đầu đang ẩn. Hãy hiện đầu trong Cơ thể trước khi di chuyển.')
   mode(g,1)
+  if(invisible('head',k=>read(g+k)))for(const key of maskKeys.head)put(g+key,1)
   S.mesh[g]=false
  }
- if(read(g+'headMode')===1&&!S.mesh[g]&&(whole||!rig?.swapped)){
+ if(read(g+'headMode')===1&&!S.mesh[g]){
   const target=groupPosition(g,p,rig)
   target.neck.forEach((n,i)=>put(g+neckKeys[i],n))
   target.pivot.forEach((n,i)=>put(g+positions[i],n))
@@ -102,6 +102,9 @@ function edit(k,n){
     if(!prefix&&positions.includes(k)&&read(g+'headMode')===3)throw Error('Dùng mục Đầu để chỉnh vị trí đang gắn vào thân.')
     put(g+prefix+k,n)
    }
+  }else if(k==='pitch'){
+   S.mesh[g]=false
+   put(g+'pitch',n)
   }else if(axes.includes(k))setHead(g,{...head(g),[k]:n})
   else for(const side of lr()){
    if(S.tab==='gun'&&sites(g).includes(side))shown(g,side,true)
@@ -212,12 +215,13 @@ function checkedCopy(){
     allow(neck.offset+24,16);allow(neck.offset+44,neck.len);allow(chest.offset+44,chest.len)
    }
    if((mode===3)!==(headState(f.sex)===3)){allow(head.end+4);allow(head.offset,28)}
-  }else if(positions.includes(f.key)&&headState(f.sex)===3)allow(head.offset,12)
+  }else if(f.key==='pitch')allow(head.offset+12,16)
+  else if(positions.includes(f.key)&&headState(f.sex)===3)allow(head.offset,12)
   else for(const t of f.targets)allow(t.at)
  }
  const bytes=new Uint8Array(copy),previous=new Uint8Array(raw)
  for(let i=0;i<bytes.length;i++)if(bytes[i]!==previous[i]&&!allowed.has(i))throw Error('Có dữ liệu thay đổi ngoài phần đã chọn. Không lưu tệp.')
- return copy
+ return followHeads(raw,copy,0,S.edits)
 }
 const pole=(g,s,k,on)=>{
  const id=g+s+k
@@ -247,6 +251,7 @@ function state(){
  }else{
   if(tab==='head'){
    const v=head(g)
+   add('pitch','Cúi (+) / ngả đầu (−)',read(g+'pitch'),-85,85,.5,'°')
    axes.forEach((k,i)=>add(k,['Hạ đầu','Đưa ra trước','Lệch trái (+) / phải (−)'][i],v[k],[-80,-45,-55][i],[80,45,55][i],.1,'%'))
   }
   if(tab==='gun'&&side){
@@ -270,8 +275,8 @@ function state(){
  const changedMesh=genders.filter(x=>!!S.mesh[x]!==!!origin?.mesh[x])
  const headConflict=genders.some(x=>S.mesh[x]||adjusted(map,S.edits,x))
  const headSpecial=genders.some(x=>S.mesh[x]||read(x+'headMode')!==1||invisible('head',k=>read(x+k),''))
- const meshEnabled=!!S.mesh[g],canMesh=gendersIn().every(x=>allowMesh(raw,map,x)&&read(x+'headMode')===1&&read(x+'headPole')===1)
- return {g,tab,side,linked,filename,pillars,fileChecks:inspectSource(),avatarGroupPosition:axes.map(k=>head('M')[k]),avatarColumns:columnState(),avatarHeadPosition:positions.map(k=>read('M'+k)),avatarDimensions:Object.fromEntries(dimensionKeys.map(k=>[k,read(g+k)])),canMesh,meshEnabled,headConflict,headSpecial,dirty:Object.keys(S.edits).length+changedMesh.length,undo:past.length>0,redo:future.length>0,extra,both,canAux,available,rows,toggles,headMode:headState(g),hidden:!!lr().every(s=>hidden(g,s)),visible:S.shown[g].includes(side),rawOnly,hasHands:hands(g).length>0}
+ const meshEnabled=!!S.mesh[g],canMesh=gendersIn().every(x=>allowMesh(raw,map,x)&&S.edits[x+'pitch']==null&&read(x+'headMode')===1&&read(x+'headPole')===1)
+ return {g,tab,side,linked,filename,pillars,fileChecks:inspectSource(),avatarGroupPosition:[...axes.map(k=>head('M')[k]),read('Mpitch')],avatarColumns:columnState(),avatarHeadPosition:positions.map(k=>read('M'+k)),avatarDimensions:Object.fromEntries(dimensionKeys.map(k=>[k,read(g+k)])),canMesh,meshEnabled,headConflict,headSpecial,dirty:Object.keys(S.edits).length+changedMesh.length,undo:past.length>0,redo:future.length>0,extra,both,canAux,available,rows,toggles,headMode:headState(g),hidden:!!lr().every(s=>hidden(g,s)),visible:S.shown[g].includes(side),rawOnly,hasHands:hands(g).length>0}
 }
 function report(scope){
  if(!raw)throw Error('Nạp assetindexer trước khi xem Float32.')
@@ -289,6 +294,13 @@ function report(scope){
  for(const f of Object.values(map)){
   if(scope==='changed'?!(f.id in S.edits):f.sex!==S.g||!(S.tab==='float'?rawKeys.includes(f.key)||f.aux:S.tab==='aim'?(f.handPos||['pole','shoulderPole'].includes(f.key)):f.tab===S.tab)||f.side&&S.side!=='B'&&S.side!==f.side)continue
   out.push([f.sex==='M'?'Nam':'Nữ',f.label,slots[f.side]||''].join('  '))
+  if(f.key==='pitch'){
+   const head=profile(f.sex).head
+   for(let i=0;i<4;i++){
+    const at=head.offset+12+i*4
+    out.push('bone_Head · Xoay '+'XYZW'[i]+'  '+decimal(before.getFloat32(at,true))+' → '+decimal(after.getFloat32(at,true)))
+   }
+  }
   if(f.key==='headMode')out.push('Liên kết '+f.base+' → '+read(f.id))
   for(const t of f.targets){
    const a=before.getFloat32(t.at,true),b=after.getFloat32(t.at,true)
@@ -300,7 +312,7 @@ function report(scope){
  return out.join('\n')||'Chưa có thay đổi.'
 }
 const columnKeys=['pole','legPole','shoulderPole']
-const dimensionKeys=['size','stature','breadth','bodyDepth','height','chest','thick','neck','neckW']
+const dimensionKeys=['head','wide','depth','size','stature','breadth','bodyDepth','height','chest','thick','neck','neckW']
 function columnState(){
  const values={}
  for(const side of sides)for(const key of columnKeys){
@@ -347,6 +359,12 @@ function prepareAvatar(request){
     }
     setHead(g,params,true)
    }
+   if(request.pitch!=null){
+    if(!Number.isFinite(request.pitch)||Math.abs(request.pitch)>85)throw Error('Góc cúi phải nằm trong khoảng −85° đến 85°.')
+    if(headState(g)===2)mode(g,1)
+    S.mesh[g]=false
+    put(g+'pitch',request.pitch)
+   }
    if(!request.keep){
     mode(g,1)
     S.mesh[g]=false
@@ -361,7 +379,7 @@ function prepareAvatar(request){
    }
    for(const [key,value] of Object.entries(request.dimensions||{})){
     if(!dimensionKeys.includes(key)||!Number.isFinite(value)||value<0.1||value>10)throw Error('Tỉ lệ cơ thể ngoài giới hạn.')
-    if(request.keep&&(key==='neck'||key==='neckW'))continue
+    if(['head','wide','depth'].includes(key))S.mesh[g]=false
     put(g+key,value)
    }
    for(const [id,on] of Object.entries(request.columns||{})){
@@ -411,6 +429,10 @@ function details(data){
 function invoke(a){
  const {op,k,n,side}=a
  if(op==='prepareAvatar'||op==='previewAvatar')return prepareAvatar(a)
+ if(op==='alignExtra'){
+  if(!raw||![3097930275,3941857333].includes(a.hash))throw Error('Thiếu điểm gắn đầu phụ.')
+  return {data:encode(followHeads(raw,decode(a.data),a.hash))}
+ }
  if(op==='snapshot'){
   const file=decodeHeads(decode(a.data)),f=file.fields,g=a.sex==='F'?'F':'M'
   const current=(k,s='')=>f[g+s+k]?.base??1
@@ -461,7 +483,7 @@ function invoke(a){
    }
    if(op==='mesh'){
     for(const g of gendersIn()){
-     if(n&&(!allowMesh(raw,map,g)||read(g+'headMode')!==1||read(g+'headPole')!==1))throw Error('Chế độ Lưới cần đầu trên cổ, góc chuẩn và Đầu cột đang tắt.')
+     if(n&&(!allowMesh(raw,map,g)||S.edits[g+'pitch']!=null||read(g+'headMode')!==1||read(g+'headPole')!==1))throw Error('Chế độ Lưới cần đầu trên cổ, góc chuẩn và Đầu cột đang tắt.')
      if(S.mesh[g]!==!!n){
       const saved=head(g)
       S.mesh[g]=!!n

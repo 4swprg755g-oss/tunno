@@ -4,6 +4,7 @@ import Foundation
 struct ImportCandidate: Identifiable {
     let id = UUID()
     let bytes:Data
+    let working:Data
     let name:String
     let location:String
     let detail:String
@@ -20,6 +21,7 @@ struct ImportCandidate: Identifiable {
         self.location = location
         isModel = bytes.starts(with:Data("glTF".utf8))
         if isModel {
+            working = bytes
             let profile = try FormaMesh.settings(bytes)
             guard let version = profile["version"] as? Int,(1...3).contains(version),
                   let sex = profile["sex"] as? String, ["M","F"].contains(sex),
@@ -29,12 +31,16 @@ struct ImportCandidate: Identifiable {
             detail = "GLB • " + (sex == "M" ? "Nam" : "Nữ") + " • Cấu hình 3D"
         } else {
             guard bytes.starts(with:Data("UnityFS\0".utf8)) else {
+                if name.lowercased().hasSuffix(".csv") {
+                    throw AssetRead.Failure(problem:"CSV là báo cáo. Mẫu R8 đã tích hợp sẵn. Hãy chọn tệp assetindexer hoặc ZIP chứa tệp A và B.")
+                }
                 throw AssetRead.Failure(problem:"Cần assetindexer UnityFS, GLB của Infinity hoặc ZIP.")
             }
-            guard let layout = BodyLayout.match(bytes), Set(layout.bones.map { $0.rig }).count == 2 else {
+            working = try AvatarBundle.working(bytes)
+            guard let layout = BodyLayout.match(working), Set(layout.bones.map { $0.rig }).count == 2 else {
                 throw AssetRead.Failure(problem:"Không đọc được đủ hai bộ xương. Hãy kiểm tra phiên bản hoặc dạng nén UnityFS.")
             }
-            detail = "UnityFS • Nam + Nữ • \(layout.bones.count) xương" + ((try? AvatarNumbers.resolveR8(bytes)) == nil ? "" : " • AIM R8")
+            detail = "UnityFS • Nam + Nữ • \(layout.bones.count) xương" + ((try? AvatarNumbers.resolveR8(working)) == nil ? "" : " • AIM R8") + (working == bytes ? "" : " • Xuất bản giải nén")
         }
         digest = AvatarVault.hash(bytes)
     }
@@ -56,8 +62,11 @@ struct ImportBatch: Identifiable {
         }
         do {
             let item = try ImportCandidate(bytes,name:name,location:location)
+            if item.working != bytes && item.working.count > Self.limit-total-bytes.count {
+                throw AssetRead.Failure(problem:"Tổng dung lượng sau giải nén vượt 64 MiB.")
+            }
             items.append(item)
-            total += bytes.count
+            total += bytes.count + (item.working == bytes ? 0 : item.working.count)
         } catch { problems.append(location+" • "+error.localizedDescription) }
     }
     mutating func include(_ bytes:Data,name:String) {

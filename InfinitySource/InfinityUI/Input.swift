@@ -136,33 +136,6 @@ struct ImportPanel: View {
 }
  
 
-/// A copy stays accessible after the provider dismisses, including unregistered file extensions.
-struct InfinityDocumentPicker: UIViewControllerRepresentable {
-    let selected: ([URL]) -> Void
-    func makeCoordinator() -> Coordinator { Coordinator(selected) }
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let controller = UIDocumentPickerViewController(forOpeningContentTypes:[UTType.item],asCopy:true)
-        controller.allowsMultipleSelection = true
-        controller.shouldShowFileExtensions = true
-        controller.delegate = context.coordinator
-        return controller
-    }
-    func updateUIViewController(_ controller:UIDocumentPickerViewController, context:Context) {}
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        private var completion: (([URL]) -> Void)?
-        init(_ completion: @escaping ([URL]) -> Void) { self.completion = completion }
-        private func finish(_ urls:[URL]) {
-            let next = completion
-            completion = nil
-            next?(urls)
-        }
-        func documentPicker(_ controller:UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]) {
-            finish(urls)
-        }
-        func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) { finish([]) }
-    }
-}
-
 struct InfinityInput {
     static func avatarCandidates(_ input: Data) throws -> [InfintyFiles.Entry] {
         let all = try codec(InfintyFiles.Archive(archive:input)).entries ?? []

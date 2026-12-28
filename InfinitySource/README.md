@@ -1,20 +1,24 @@
-# Infinity 10.0 · bản dựng 107
+# Infinity 10.0 · bản dựng 108
 
 Cần iOS 16 trở lên. Mã gói là `com.tuan2319v.midnight.infinity`. Màn hình chính, Avatar, Cơ thể và Cài đặt đều dùng Infinity. Thư mục `Host/` giữ mã cũ để lưu trữ, nằm ngoài target Xcode và XcodeGen. Bất kể tùy chọn trong các bản trước, ứng dụng không còn tab, công tắc hay lối tắt sang 3105.
 
 ## Dùng đúng bản mới
 
-Giải nén gói Full, mở `Infinity-Tools/Infinity-Builder-10.0.html` trong trình duyệt hỗ trợ JavaScript và bấm **Bắt đầu build**. Builder này đã nhúng bản dựng 107. Bạn cũng có thể nạp trực tiếp ZIP Full mới vào Builder. **Build lại từ kho** chỉ dùng mã đã có trên nhánh nên không cập nhật ứng dụng trong lần đầu. Nên dùng kho riêng vì gói có nhạc bạn cung cấp.
+Giải nén gói Full, mở `Infinity-Tools/Infinity-Builder-10.0.html` trong trình duyệt hỗ trợ JavaScript và bấm **Bắt đầu build**. Builder này đã nhúng bản dựng 108. Bạn cũng có thể nạp trực tiếp ZIP Full mới vào Builder. **Build lại từ kho** chỉ dùng mã đã có trên nhánh nên không cập nhật ứng dụng trong lần đầu. Nên dùng kho riêng vì gói có nhạc bạn cung cấp.
 
 ## Máy build
 
-Builder và hai workflow cố định **macOS 26 · Apple Silicon** bằng lệnh `runs-on: macos-26`. Cấu hình nằm trong tệp workflow, độc lập với cài đặt trình duyệt. Khi GitHub chưa cấp máy, quy trình chờ máy macOS 26 và không tự đổi sang nhóm máy khác.
+Mặc định là **macOS 26 · Apple Silicon**. Nếu GitHub báo thiếu máy ARM, trong Builder hãy chọn **Intel** ở mục **Máy build lần này**. Dùng **Build lại từ kho** để cập nhật workflow và giữ nguyên thư mục InfinitySource do Builder quản lý. Kiểm tra tên kho, nhánh và máy được chọn rồi xác nhận. Nếu muốn thay mã nguồn đang có bằng mã trong ZIP, dùng **Bắt đầu build**.
 
-Nếu kho đã có InfinitySource do Builder quản lý, chọn **Build lại từ kho** trong Builder mới để chỉ cập nhật workflow và chạy lại mã nguồn hiện có. Nếu dùng kho mới, chọn **Bắt đầu build**. Các lần chạy từ commit cũ vẫn dùng cấu hình tại commit đó.
+Hai loại máy đều chạy macOS 26. Bản xuất iPhone luôn dùng arm64 và được kiểm tra bằng lipo. Nếu tự chạy từ Actions, vào **Run workflow** rồi đánh dấu **Dùng macOS 26 Intel**. Nút **Re-run jobs** giữ lựa chọn cũ.
+
+Trong **Tự động**, Builder ưu tiên Apple Silicon. Trước khi xác nhận, nếu lượt gần nhất trên nhánh mặc định trong 24 giờ đã thất bại sau ít nhất 12 phút chờ mà không được cấp máy ARM, Builder đề xuất Intel. Chọn **Intel** để gửi thẳng lượt Intel hoặc **Apple Silicon** để chỉ dùng ARM. Bản web có thể chọn sẵn Intel bằng tham số `?host=intel`. Luôn cần xác nhận trước khi gửi.
+
+Tùy chọn **Đổi sang Intel nếu ARM hết chỗ** cần giữ trang mở. Sau khi xác nhận GitHub không cấp máy ARM, Builder đợi 30 giây, kiểm tra lại lượt chạy và commit rồi mới gửi tối đa một lượt mới với đầu vào Intel. Lượt cũ vẫn hiện lỗi trên GitHub. Không gửi thêm nếu Xcode đã chạy, lượt cũ bị hủy, nhánh đã thay đổi hoặc không xác định được trạng thái. Giờ máy có thể tính phí theo gói GitHub.
 
 ## Nhật ký Xcode
 
-Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất → Summary** và tìm **Xcode · Lỗi biên dịch**. Nhật ký đầy đủ của Builder nằm trong **Artifacts → Infinity-build-log**. Dùng **Bắt đầu build** trong Builder 107 để cập nhật mã nguồn từ bản cũ. Nếu Xcode báo lỗi, cuối bước biên dịch cũng sẽ hiện dòng lỗi đầu tiên khi có. **Build lại từ kho** chỉ dùng lại các tệp đang có trên GitHub.
+Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất → Summary** và tìm **Xcode · Lỗi biên dịch**. Nhật ký đầy đủ của Builder nằm trong **Artifacts → Infinity-build-log**. Dùng **Bắt đầu build** trong Builder 108 để cập nhật mã nguồn từ bản cũ. Nếu Xcode báo lỗi, cuối bước biên dịch cũng sẽ hiện dòng lỗi đầu tiên khi có. **Build lại từ kho** chỉ dùng lại các tệp đang có trên GitHub.
 
 ## Nạp và bảo toàn dữ liệu
 
@@ -24,54 +28,20 @@ Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất �
 - **Nạp tệp → Nạp lại bản gốc** thay các chỉnh sửa chưa lưu bằng mẫu 46.192 hoặc 46.096 byte của tệp YML đã cung cấp. Chỉ hai mẫu này có mã SHA-256 trùng danh sách gốc. Để xuất, mở **Bản gốc đã khóa** ở Trang chủ. Hãy chọn đúng phiên bản theo nguồn của bạn. Ứng dụng không suy ra nội dung nguyên bản của một phiên bản khác chỉ từ kích thước tệp.
 - Bản từng ghim ở bản cũ vẫn có thể mở như bản nhập nếu còn trên máy. Các bản lưu trong ứng dụng có thể mất khi gỡ ứng dụng. Hãy xuất các tệp quan trọng ra ngoài trước.
 
-## Avatar và bảng thông số dọc
+## Chỉnh Avatar ở bản 108
 
-**Chọn mẫu** và các thanh chỉnh nằm trong cùng một bảng. Mặc định khi nạp mới là **Đầu và cổ**. Các mẫu **AIM Dị Tật**, **AIM Drag USP** và **AIM R8** vẫn dùng được với mã đã lưu.
-
-### Hạ đầu về ngực
-
-1. Mở **Avatar → Nạp từ Tệp**. Chọn assetindexer UnityFS hoặc ZIP chứa tệp UMA chưa nén, có đủ bộ xương nam và nữ. Có thể dùng bản đã chỉnh. Chọn **Nạp tệp đã chọn** rồi mở **Kiểm tra tệp nguồn** để xem các dấu hiệu bất thường.
-2. Trong **Chọn mẫu → Đầu và cổ**, nhấn **Ngực**. Tinh chỉnh hạ đầu, ngang và trước sau theo phần trăm. Cả hai nhân vật cùng nhận các trục đã chỉnh. Các nút Nam và Nữ chỉ đổi mô hình xem trước. **Theo tệp** bỏ điều chỉnh vị trí và **Gốc** đặt lại vị trí chuẩn của hai bộ xương. Với đầu đã cắt, hãy dùng **Cơ thể → Đầu → Trên cổ** trước nếu muốn hiện lại.
-3. Nhấn **Tạo tệp Đầu và cổ**, xem thông số đọc lại và lưu bản mới. Có thể nạp lại để kiểm tra. Với **Cơ thể → Đầu → Ngực**, hãy chọn bản **Xương** khi xuất. Mục Lưới ghi ma trận hiển thị, có thể để các điểm gắn ở vị trí cũ.
-4. Đầu thật được nhận diện theo mã và quan hệ đầu → cổ → ngực. Chương trình đặt trục đầu tại vị trí chuẩn tương đối với cổ rồi di chuyển cổ trong hệ tọa độ thân riêng của mỗi bộ xương. Không sửa các điểm gắn ba lô hoặc vũ khí chỉ vì chúng cùng mang tên đầu. Mô hình 3D là bản xem trước. Phụ kiện, mắt hoặc hoạt ảnh từ tệp khác và cách trò chơi xác nhận sát thương nằm ngoài phạm vi kiểm tra của công cụ.
-
-### Kiểm tra chỉ đọc
-
-Trong các tệp đã cung cấp, một số điểm gắn ba lô hoặc vũ khí bị đổi thành tên đầu. Có mẫu đổi tên cổ thành đầu, rút ngắn tên xương ngực và có mẫu khác đặt thành phần m33 của ma trận hai ngón tay thành 500 và 256. Các giá trị này có thể gây biến dạng hình ảnh. Chưa có bằng chứng xác định nguyên nhân mất đồng đội. Kiểm tra không tự sửa bất kỳ mục nào. Hai bộ xương mẫu có 48 và 43 xương, không tìm thấy xương mắt riêng theo tên.
-
-### Các mẫu dùng tọa độ cục bộ
-
-1. Vào **Avatar → Nạp từ Tệp** để chọn một tệp assetindexer UnityFS hoặc ZIP chứa tệp tương thích. Có thể dùng bản đã sửa. Kiểm tra tên, dung lượng và dòng **AIM R8** rồi chạm **Nạp tệp đã chọn**.
-2. Chọn mẫu **AIM R8** để xem các thanh vị trí, xoay và tỉ lệ theo chiều dọc. Kéo thanh, bấm dấu cộng hoặc trừ hoặc chạm số để nhập Float32. **X** chỉnh dọc, **Z** chỉnh ngang, **Y** chỉnh trước và sau. Đây là hướng tham khảo trong hệ trục cục bộ. Xoay X, Y, Z và W là bốn thành phần quaternion, không tính theo độ.
-3. Các thông số đã chỉnh áp dụng cho cả hai bộ xương. Nút Nam và Nữ trên mô hình chỉ đổi nhân vật xem trước. Để dùng lại các trục vị trí vừa chỉnh khi chọn mẫu khác, bật **Giữ vị trí khi đổi mẫu**.
-4. **Lưu mẫu** lưu những thay đổi để dùng lại. Chọn **Tạo tệp AIM R8** rồi **Lưu tệp đã tạo** hoặc **Lưu vào Tệp trên iPhone**. Mở lại bằng **Nạp từ Tệp** để kiểm tra kết quả.
+1. Mở **Avatar → Nạp từ Tệp**, chọn assetindexer rồi nhấn **Nạp tệp đã chọn**. Với ZIP từ Asset Diff, chọn A hoặc B bằng đường dẫn hiển thị dưới tên. CSV là báo cáo, cần nạp tệp nhị phân để chỉnh. Bản này đọc UnityFS một CAB không nén hoặc nén LZ4/LZ4HC, với hai khung UMA hỗ trợ. Tệp nén dùng bản làm việc đã giải nén, dung lượng khi xuất có thể khác. Giữ bản nhập trong thư viện để phục hồi đúng dữ liệu ban đầu.
+2. Chọn **Đầu và cổ**, **AIM Dị Tật**, **AIM Drag USP** hoặc **AIM R8**. Cả bốn có mục Đầu và cổ với vị trí, kích thước và góc cúi từ −85° đến +85°. Chọn Ngực rồi xem từ bên để kiểm tra. Các thay đổi áp dụng cho hai bộ khung. Mở **Chỉnh cơ thể cho Nam và Nữ** để đặt chiều dài, độ dày cổ, kích cỡ thân và các cột.
+3. Dùng **Tạo tệp**, xem kết quả đọc lại và **Lưu vào Tệp trên iPhone**. Trong **Cơ thể → Xuất**, chọn **Giữ thông số xương** nếu cần mở lại. Bản lưới sử dụng ma trận, nên các thanh xương có thể hiển thị số cũ.
+4. Tư thế áp dụng cho đầu theo mã xương và cho các điểm gắn R8 hoặc Drag đã mang tên đầu ở thân trên. Cúi dùng góc dương, ngả sau dùng góc âm. Thao tác đặt tư thế có thể hiện lại đầu đã cắt. Tóc, mắt hoặc phụ kiện thuộc tệp khác cần dữ liệu riêng. Mô hình chỉ dùng để kiểm tra tư thế, không kiểm chứng kết quả trong trò chơi.
 
 ### AIM R8
 
-Infinity tìm điểm gắn tay trái theo mã xương trong từng bộ xương Nam và Nữ. Tên thông thường là `bone_Left_Weapon`. Infinity có thể đọc lại một số tệp đã đổi tên điểm gắn. Nếu không tìm được liên kết hợp lệ ở cả hai bộ xương, ứng dụng ngừng xuất R8. Dữ liệu được đọc theo cấu trúc của từng tệp, không phụ thuộc vị trí cố định hay việc các số trong tệp còn khớp mẫu.
+Khi chọn R8, Infinity dùng 10 giá trị Float32 cột B của Infinity-Bones.csv, đặt tên bone_Head và liên kết xương cha theo mã bone_Spine1. Mã gốc của điểm gắn vẫn giữ nguyên. Bảng gửi chỉ có Nam, nên Nữ dùng cùng thông số theo chế độ đồng bộ. Bốn thành phần xoay được giữ đúng như CSV, dù độ dài quaternion khoảng 0,686. **Theo tệp** ở đầu bảng R8 bỏ áp dụng mẫu. Nút **Theo tệp** ở mục Đầu và cổ chỉ đặt lại tư thế. Sau khi chỉnh tư thế, vị trí và xoay của điểm gắn có thể đổi theo.
 
-- **Theo tệp** bỏ chỉnh sửa R8 và giữ giá trị riêng của từng nhân vật. Thanh chưa chỉnh hiển thị số của Nam. Xem số riêng của từng bên trong **Đối chiếu số từ tệp**.
-- **Mẫu R8** đặt 10 giá trị tham chiếu cho cả hai bên. Khi chỉ chỉnh một thanh, các trường khác vẫn giữ giá trị trong tệp, trừ khi đã chọn Mẫu R8 hoặc mang theo thay đổi trước đó.
-- Tọa độ, góc xoay và tỉ lệ là số Float32. Tên, độ dài và liên kết xương được giữ nguyên. Mô hình xem trước minh họa cơ thể và không thể hiện đường ngắm. Điểm gắn này không phải xương đầu. Tác dụng trong trò chơi chưa được kiểm chứng.
+### AIM Drag USP và AIM Dị Tật
 
-| Trường | Float32 tham chiếu | Nguồn |
-|---|---|---|
-| Vị trí X | -0.0533402413 | Đoạn trích |
-| Vị trí Y | -0.00351470942 | Đoạn trích |
-| Vị trí Z | -0.000763432938 | Đoạn trích |
-| Xoay X | 0.00634028483 | Đoạn trích |
-| Xoay Y | 0.041255556 | Đoạn trích |
-| Xoay Z | -0.037034899 | Tệp mẫu Nam |
-| Xoay W | 0.998441875 | Tệp mẫu Nam |
-| Tỉ lệ X | 1.00000048 | Tệp mẫu Nam |
-| Tỉ lệ Y | 1.00000012 | Tệp mẫu Nam |
-| Tỉ lệ Z | 0.999999762 | Đoạn trích |
-
-### Các chế độ khác
-
-- **AIM Drag USP** dùng chung vị trí X, Y, Z và tỉ lệ của điểm gắn lưng cho hai bộ xương. Infinity giữ phép xoay riêng của từng bên và dựng lại danh sách 12 mục.
-- **AIM Dị Tật** mặc định hoán đổi tên cổ và hông. Chỉ những trục vị trí đã chỉnh được ghi vào hai xương đầu. Đảo tên hai lần phục hồi tên cũ. Dùng bản gốc nếu muốn phục hồi cả vị trí.
-- **Cơ thể** tự bật đồng bộ cho các lần chỉnh sau khi nạp tệp. Không cần chuyển qua lại giữa hai mẫu. Các giá trị sẵn có vẫn được giữ cho đến khi bạn chỉnh. Muốn chỉnh riêng một bên, dùng **Đồng bộ Nam + Nữ → Tắt đồng bộ**.
+Drag dùng điểm gắn ba lô, thay tên và giá trị trên hai bộ khung mà không dựng lại danh mục. Dị Tật đảo hai tên cổ và hông. Nạp bản đã đảo rồi chạy lại sẽ đảo ngược tên. Dùng bản sao ban đầu nếu cần phục hồi toàn bộ thông số.
 
 ## YouTube trong ứng dụng
 
@@ -99,10 +69,8 @@ Trên macOS, mở MidnightInfinity.xcodeproj và chọn scheme MidnightInfinity.
 
 ### Khi GitHub chưa cấp máy
 
-Nếu Annotations báo “The job was not acquired by Runner”, GitHub chưa giao việc cho máy macOS. Hãy chờ rồi thử lại trên macOS 26. Bản xuất cho iPhone vẫn dùng arm64. GitHub quyết định thời gian xếp hàng.
+Khi gặp “The job was not acquired by Runner”, bước Xcode chưa bắt đầu. GitHub quyết định thời gian chờ của từng nhóm máy. Có thể chuyển sang nhóm máy còn lại cho lượt tiếp theo.
 
-1. Giải nén gói Full mới. Mở Infinity-Tools/Infinity-Builder-10.0.html trong trình duyệt có hỗ trợ chạy JavaScript. Chọn đúng kho.
-2. Bấm **Build lại từ kho** để giữ nguyên InfinitySource trên nhánh mặc định. Trang kiểm tra dữ liệu do Builder quản lý. Lần đầu trang cập nhật workflow chuẩn của Builder sau khi bạn xác nhận. Trang sẽ dừng nếu gặp workflow lạ hoặc nguồn đã bị sửa thủ công. Để build mã nguồn mới trong ZIP, dùng **Bắt đầu build**.
-3. Sau khi đã nâng cấp workflow, có thể vào Actions → Infinity IPA → Run workflow, chọn nhánh và giữ trống digest để dùng bản nguồn đã lưu. Nút Re-run jobs trên lần chạy cũ vẫn dùng cấu hình của lần đó. Mỗi lượt build có thể phát sinh phí.
+Tùy chọn **Thử lại một lần nếu thiếu máy** chỉ áp dụng cho lượt vừa tạo từ Builder. Khi bật, hãy giữ trang mở. Builder kiểm tra lượt chạy đã kết thúc, không có máy hoặc bước nào chạy và đã chờ ít nhất 12 phút. Trang yêu cầu GitHub chạy lại một lần với cùng mã nguồn, cùng máy đã chọn. Chế độ xem lịch sử chỉ đọc. Nếu đóng trang, GitHub tiếp tục lượt đã nhận nhưng trang sẽ không tự yêu cầu thử lại. Dừng theo dõi không hủy lượt trên GitHub.
 
-Nếu trình duyệt không mở HTML, tệp Infinity-Tools/infinity-ipa.yml trong gói Full là bản workflow riêng cho kho có InfinitySource và .infinity-build/source-tree.txt của Builder. So sánh với .github/workflows/infinity-ipa.yml trước khi cập nhật. Nếu giải nén dự án thẳng vào gốc kho, dùng Build Infinity 10.0 có sẵn ở .github/workflows/build-infinity-100.yml.
+Tệp Infinity-Tools/infinity-ipa.yml dành cho kho có InfinitySource. Workflow ở .github/workflows/build-infinity-100.yml dành cho dự án Xcode ở thư mục gốc.

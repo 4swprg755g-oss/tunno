@@ -24,6 +24,8 @@ extension CustomAvatarProfile {
         dragY = nil
         dragValues = nil
         r8Edits = nil
+        linkR8 = nil
+        headPose = nil
         useAvatarHead = false
     }
     // Older profiles stored [male X, female X, female Z, scale].
@@ -49,7 +51,7 @@ extension CustomAvatarProfile {
     var activeTransform: [Float] {
         switch preset {
         case .aimR8:
-            var values = AvatarNumbers.r8
+            var values = linkR8 == true ? AvatarNumbers.r8Linked : AvatarNumbers.r8
             for (i,v) in r8Edits ?? [:] where values.indices.contains(i) { values[i] = v }
             return values
         case .aimDrag:
@@ -60,7 +62,9 @@ extension CustomAvatarProfile {
     }
     static let groupLimits:[Float] = [80,45,55]
     var groupMove:[String:Float] {
-        guard preset == .headGroup else { return [:] }
+        if preset != .headGroup {
+            return (headPose ?? [:]).filter { $0.key != "pitch" }.mapValues { $0/100 }
+        }
         var values:[String:Float] = [:]
         for index in editedPositionAxes ?? [] where (0...2).contains(index) {
             values[["drop","front","shift"][index]] = activeTransform[index]/100
@@ -94,19 +98,35 @@ extension CustomAvatarProfile {
     }
     mutating func useR8Reference() {
         choose(.aimR8)
-        for (i,v) in AvatarNumbers.r8.enumerated() { edit(i,v) }
+        linkR8 = true
+        for (i,v) in AvatarNumbers.r8Linked.enumerated() { edit(i,v) }
+        editedPositionAxes = nil
     }
     mutating func selectPreset(_ next:AvatarPreset, keepPosition:Bool) {
         let old = activeTransform
+        var common = keepPosition ? headPose ?? [:] : [:]
+        if keepPosition && preset == .headGroup {
+            for (key,value) in groupMove { common[key] = value*100 }
+        }
         let axes = keepPosition && preset != .headGroup && next != .headGroup ? (editedPositionAxes ?? []) : []
-        choose(next)
+        if next == .aimR8 { useR8Reference() } else { choose(next) }
         for i in axes where (0...2).contains(i) { edit(i,old[i]) }
+        if next == .headGroup {
+            for (i,k) in ["drop","front","shift"].enumerated() {
+                if let value = common.removeValue(forKey:k) { edit(i,value) }
+            }
+        }
+        if !common.isEmpty { headPose = common }
     }
     var safeToImport: Bool {
         if let y = dragY, !y.isFinite || abs(y) > 10 { return false }
         if let axes = editedPositionAxes, axes.count > 3 || Set(axes).count != axes.count || !axes.allSatisfy({ (0...2).contains($0) }) { return false }
         if let d = dragValues, !AvatarNumbers.valid(d,count:4) || d[3] <= 0 { return false }
-        guard supported else { return false }
+        guard supported, linkR8 != true || preset == .aimR8 else { return false }
+        let bounds: [String:Float] = ["drop":80,"front":45,"shift":55,"pitch":85]
+        for (key,v) in headPose ?? [:] {
+            guard let maxValue = bounds[key], v.isFinite, abs(v) <= maxValue else { return false }
+        }
         if preset == .headGroup && (0...2).contains(where: { abs(activeTransform[$0]) > Self.groupLimits[$0] }) { return false }
         if let edits = r8Edits {
             guard preset == .aimR8, edits.count <= 10,
@@ -116,7 +136,7 @@ extension CustomAvatarProfile {
         let primary = [posX,posY,posZ,scaleX,scaleY,scaleZ,armLength,armThickness,bodyMultiplier,hitboxMultiplier]
         let extra = [chestPosX,chestPosY,chestScaleX,chestScaleY,chestScaleZ,hipsScale,headShiftVertical,headShiftHorizontal,headShiftDepth,neckScale,legScale]
         let validColumns: Set<String> = ["Lpole","Rpole","LlegPole","RlegPole","LshoulderPole","RshoulderPole"]
-        let validDimensions: Set<String> = ["size","stature","breadth","bodyDepth","height","chest","thick","neck","neckW"]
+        let validDimensions: Set<String> = ["head","wide","depth","size","stature","breadth","bodyDepth","height","chest","thick","neck","neckW"]
         guard resolvedColumns.keys.allSatisfy({ validColumns.contains($0) }),
               (dimensions ?? [:]).allSatisfy({ validDimensions.contains($0.key) && $0.value.isFinite && $0.value >= 0.1 && $0.value <= 10 })
         else { return false }
@@ -147,10 +167,7 @@ struct AvatarPage: View {
 
     @AppStorage("Infinity.avatar.keepPosition") private var keepPosition = false
     private var previewID:String {
-        var visible = draft
-        // Weapon transforms are read back from the file. Only body edits affect this mesh.
-        if attachment { visible.choose(.aimR8) }
-        return "\(session.opened)-\(session.state?.dirty ?? 0)-\(gender)-\(showSource)-\(collapse)-" + visible.fingerprint.base64EncodedString()
+        return "\(session.opened)-\(session.state?.dirty ?? 0)-\(gender)-\(showSource)-\(collapse)-" + draft.fingerprint.base64EncodedString()
     }
     var body:some View {
         GeometryReader { bounds in
@@ -165,6 +182,7 @@ struct AvatarPage: View {
         }
         .task(id:previewID) {
             guard session.source != nil, !collapse else { current = nil; return }
+            result = nil
             pending = true
             try? await Task.sleep(nanoseconds:95_000_000)
             guard !Task.isCancelled else { return }
@@ -172,8 +190,7 @@ struct AvatarPage: View {
             do {
                 let data:Data
                 if showSource { data = try session.asset() }
-                else if swap { data = try makePatch().outputData }
-                else { data = try session.prepareAvatar(draft,keep:true) }
+                else { data = try makePatch().outputData }
                 let resolved = try session.snapshot(data,sex:gender)
                 if current?.spread != resolved.spread { options.issue("fit") }
                 current = resolved
@@ -238,8 +255,15 @@ struct AvatarPage: View {
             guard let original = session.source else { throw AvatarNumbers.Issue("Nạp tệp trước khi chỉnh.") }
             let report = try session.audit(base,preserveHead:false)
             return try AvatarNumbers.makeResult(base,name:name,original:original,summary:report)
-        case .aimDrag: return try session.dragPatch(base,name:name,values:draft.sharedDrag)
-        case .aimR8: return try AvatarNumbers.applyR8(draft,to:base,name:name)
+        case .aimDrag:
+            let drag = try session.dragPatch(base,name:name,values:draft.sharedDrag,action:"dragLocal")
+            return try session.alignHead(drag,key:3941857333)
+        case .aimR8:
+            let linked = draft.linkR8 == true
+            let data = linked ? try session.dragPatch(base,name:name,values:AvatarNumbers.drag,action:"linkR8").outputData : base
+            let patch = try AvatarNumbers.applyR8(draft,to:data,name:name)
+            if linked { return try session.alignHead(patch,key:3097930275) }
+            return patch
         case .diTat: return try AvatarNumbers.exchange(draft,to:base,name:name)
         }
     }
@@ -269,6 +293,18 @@ struct AvatarPage: View {
                     } label: { Label("Kiểm tra tệp nguồn",systemImage:"doc.text.magnifyingglass") }
                     .surface()
                 }
+                DisclosureGroup("Kích thước đầu") {
+                    VStack(spacing:12) {
+                        slider("Dài",dimension("head"),0.2...4,0.05)
+                        slider("Rộng",dimension("wide"),0.2...4,0.05)
+                        slider("Sâu",dimension("depth"),0.2...4,0.05)
+                        Button("Theo tệp") {
+                            draft.dimensions?.removeValue(forKey:"head")
+                            draft.dimensions?.removeValue(forKey:"wide")
+                            draft.dimensions?.removeValue(forKey:"depth")
+                        }
+                    }.padding(.top,10)
+                }.surface()
                 advanced
                 Button(action:process) {
                     Label("Tạo tệp " + (draft.preset.title.components(separatedBy:" · ").last ?? "Avatar"),systemImage:"wand.and.stars")
@@ -280,7 +316,7 @@ struct AvatarPage: View {
             }.padding(16)
         }
         .onChange(of:draft.fingerprint) { _ in result = nil; showSource = false }
-        .onChange(of:session.opened) { _ in result = nil; showSource = true }
+        .onChange(of:session.opened) { _ in result = nil; showSource = false }
         .sheet(isPresented:$saving) { saveForm }
     }
 
@@ -333,11 +369,13 @@ struct AvatarPage: View {
                 Text("Cổ và toàn thân").font(.headline)
                 Spacer()
                 Button("Theo tệp") {
-                    draft.dimensions = nil
+                    draft.dimensions = draft.dimensions?.filter { ["head","wide","depth"].contains($0.key) }
                     draft.neckScale = 1
                     draft.bodyMultiplier = 1
                 }.font(.caption.bold())
             }
+            slider("Chiều dài cổ",dimension("neck"),0.2...4,0.05)
+            slider("Độ dày cổ",dimension("neckW"),0.2...4,0.05)
             slider("Kích cỡ toàn thân",dimension("size"),0.2...4,0.05)
             slider("Chiều cao",dimension("stature"),0.2...4,0.05)
             slider("Chiều rộng",dimension("breadth"),0.2...4,0.05)
@@ -422,11 +460,15 @@ struct AvatarPage: View {
     private func process() {
         do {
             guard let source = session.source else { return }
-            let patch = try makePatch()
+            let candidate = try makePatch()
+            let detail = try session.audit(candidate.outputData,preserveHead:false)
+            let summary = draft.preset == .headGroup ? detail : candidate.summary + "\n" + detail
+            let patch = try AvatarNumbers.makeResult(candidate.outputData,name:candidate.fileName,original:source,
+                summary:summary,changes:candidate.changes)
             guard patch.outputData.count == source.count else { throw AvatarNumbers.Issue("Kích thước tệp không khớp.") }
             _ = try session.snapshot(patch.outputData,sex:gender)
             result = patch
-            let report = patch.outputData == source ? "Bản sao giống tệp đã nạp.\n" + patch.summary : patch.summary
+            let report = patch.outputData == source ? "Bản sao giống tệp đã nạp.\n" + patch.summary : "Đã kiểm tra \(patch.changedBytesCount) byte khác bản nạp.\n" + patch.summary
             session.output = FormaOutput(name:patch.fileName,bytes:patch.outputData,isModel:false,headReadback:report,localOnly:true)
         } catch { session.notice = error.localizedDescription }
     }
@@ -486,26 +528,49 @@ private struct SharedPresetEditor: View {
             .background(Color.accentColor.opacity(0.09),in:RoundedRectangle(cornerRadius:14))
         }
     }
+    private func poseBinding(_ index:Int) -> Binding<Float> {
+        if group && index < 3 { return binding(index) }
+        let key = ["drop","front","shift","pitch"][index]
+        return Binding(get:{
+            if let v = draft.headPose?[key] { return v }
+            if let source = groupPosition,source.indices.contains(index) { return source[index] }
+            return 0
+        },set:{ value in
+            var next = draft.headPose ?? [:]
+            next[key] = value
+            draft.headPose = next
+        })
+    }
     private func placement(_ label:String, _ drop:Float, _ front:Float) -> some View {
         Button {
-            draft.edit(0,drop)
-            draft.edit(1,front)
-            draft.edit(2,0)
+            poseBinding(0).wrappedValue = drop
+            poseBinding(1).wrappedValue = front
+            poseBinding(2).wrappedValue = 0
+            if drop == 0 { poseBinding(3).wrappedValue = 0 }
         } label: { Text(label).font(.caption.bold()).frame(maxWidth:.infinity).padding(.vertical,4) }
         .buttonStyle(.bordered)
     }
     private var poseFields:some View {
         VStack(alignment:.leading,spacing:12) {
+            HStack {
+                Text("Đầu và cổ").font(.headline)
+                Spacer()
+                Button("Theo tệp") {
+                    draft.headPose = nil
+                    if group { draft.editedPositionAxes = nil; draft.posX = 0; draft.posY = 0; draft.posZ = 0 }
+                }.font(.caption.bold())
+            }
             HStack(spacing:6) {
                 placement("Gốc",0,0)
                 placement("Ngực",19,12)
                 placement("Bụng",30,10)
                 placement("Hông",40,10)
             }
-            PresetNumber(title:"Hạ đầu và cổ (%)",value:binding(0),range:-80...80,step:0.1,adjustment:1)
-            PresetNumber(title:"Trái (+) / phải (−) (%)",value:binding(2),range:-55...55,step:0.1,adjustment:1)
-            PresetNumber(title:"Trước (+) / sau (−) (%)",value:binding(1),range:-45...45,step:0.1,adjustment:1)
-            Text("Gốc đặt về tư thế chuẩn. Theo tệp bỏ các thay đổi của mẫu. Thanh chưa chỉnh hiển thị số của Nam và giữ nguyên thông số riêng của Nữ.").hint()
+            PresetNumber(title:"Hạ đầu và cổ (%)",value:poseBinding(0),range:-80...80,step:0.1,adjustment:1)
+            PresetNumber(title:"Trái (+) / phải (−) (%)",value:poseBinding(2),range:-55...55,step:0.1,adjustment:1)
+            PresetNumber(title:"Trước (+) / sau (−) (%)",value:poseBinding(1),range:-45...45,step:0.1,adjustment:1)
+            PresetNumber(title:"Cúi (+) / ngả đầu (−) · °",value:poseBinding(3),range:-85...85,step:0.5,adjustment:5)
+            Text("Theo tệp giữ tư thế ban đầu của mỗi nhân vật. Mắt, tóc hoặc phụ kiện ở tệp khác có thể không đi theo. Mô hình không xác nhận vị trí trúng đạn.").hint()
         }
     }
     private var drag: Bool { draft.preset == .aimDrag }
@@ -539,7 +604,9 @@ private struct SharedPresetEditor: View {
             Spacer(minLength:2)
             Button((r8 || group) ? "Theo tệp" : "Mặc định") {
                 let current = draft.preset
+                let pose = draft.headPose
                 draft.choose(current)
+                if current != .headGroup { draft.headPose = pose }
             }.font(.caption.bold()).padding(.vertical,7)
         }.foregroundColor(available ? Color.accentColor : Color.orange)
     }
@@ -552,14 +619,15 @@ private struct SharedPresetEditor: View {
                         Text(found.renamed ? "Đã nhận diện điểm gắn đổi tên" : "bone_Left_Weapon").font(.caption.monospaced()).foregroundColor(Ink.muted)
                     }
                     Spacer()
-                    Button("Mẫu R8") { draft.useR8Reference() }.font(.caption.bold()).buttonStyle(.bordered)
+                    Button("Mẫu R8") { let pose = draft.headPose; draft.useR8Reference(); draft.headPose = pose }.font(.caption.bold()).buttonStyle(.bordered)
                 }
+                Text(draft.linkR8 == true ? "CSV · bone_Head → bone_Spine1 · Nam và Nữ" : "Theo tệp · Giữ liên kết").hint()
                 Text("Đã chỉnh \(draft.r8Edits?.count ?? 0)/10 thông số. Mỗi thanh áp dụng cho cả hai. Thanh chưa chỉnh hiển thị số của Nam và giữ nguyên số riêng của Nữ.").hint()
             } else {
                 Text("Nạp tệp assetindexer UnityFS có đủ bộ xương Nam và Nữ. Infinity sẽ tìm lại điểm gắn khi mở tệp.").hint()
             }
         } else if group {
-            Text("Di chuyển cổ và các xương con. Bộ phận nằm ở tệp khác có thể không đi theo. Vị trí trúng đạn do trò chơi xử lý.").hint()
+            Text("Đầu và cổ di chuyển cùng nhau. Chỉnh tư thế sẽ hiện lại đầu nếu tệp đã cắt đầu.").hint()
         } else if drag {
             Text("AIM Drag · Điểm gắn lưng của cả hai nhân vật. Tỉ lệ X âm, Y dương và Z bằng 1.").hint()
         } else {
@@ -594,7 +662,7 @@ private struct SharedPresetEditor: View {
                     }.padding(.top,8)
                 }
             }.font(.footnote)
-            Text("Mẫu R8 đặt cả 10 số theo mẫu gốc. Theo tệp bỏ các thay đổi R8. Tên xương và liên kết được giữ nguyên.").hint()
+            Text("Mẫu R8 dùng 10 số của cột B và gắn mục tay trái vào thân trên. Theo tệp giữ liên kết hiện có.").hint()
         }
     }
     var body: some View {
@@ -602,12 +670,11 @@ private struct SharedPresetEditor: View {
             chooser
             status
             descriptionPanel
-            if group {
+            Divider()
+            poseFields
+            if !group && available {
                 Divider()
-                poseFields
-            } else if available {
-                Divider()
-                Text(swap ? "VỊ TRÍ ĐẦU" : "VỊ TRÍ ĐIỂM GẮN").smallTitle()
+                Text(swap ? "VỊ TRÍ CỤC BỘ CỦA ĐẦU" : "VỊ TRÍ ĐIỂM GẮN").smallTitle()
                 field(0,"Vị trí X · Lên / xuống")
                 field(2,"Vị trí Z · Trái / phải")
                 field(1,"Vị trí Y · Trước / sau")
@@ -616,7 +683,7 @@ private struct SharedPresetEditor: View {
                 Text("Chạm vào số để nhập chính xác. Hướng di chuyển phụ thuộc trục cục bộ của xương.").hint()
                 Divider()
                 Toggle("Giữ vị trí khi đổi mẫu",isOn:$keepPosition).font(.subheadline)
-                if keepPosition { Text("Chỉ giữ trục đã chỉnh giữa các mẫu dùng tọa độ cục bộ. Đầu và cổ dùng phần trăm riêng.").hint() }
+                if keepPosition { Text("Giữ tư thế đầu và cổ khi đổi mẫu. Các trục điểm gắn được lưu riêng với tư thế đầu.").hint() }
             }
         }.surface()
     }

@@ -56,7 +56,7 @@ export function allowMesh(buffer,fields,g){
 export function adjusted(fields,edits,g){
  const r=refs[g].local
  const value=k=>edits[g+k]??fields[g+k]?.base
- return neckKeys.some(k=>edits[g+k]!=null)||value('headMode')!==1||['hpX','hpY','hpZ','head','depth','wide','neck','neckW','headPole'].some((k,i)=>Math.abs(value(k)-(i<3?r[i]:1))>1e-6||edits[g+k]!=null)
+ return edits[g+'pitch']!=null||neckKeys.some(k=>edits[g+k]!=null)||value('headMode')!==1||['hpX','hpY','hpZ','head','depth','wide','neck','neckW','headPole'].some((k,i)=>Math.abs(value(k)-(i<3?r[i]:1))>1e-6||edits[g+k]!=null)
 }
 export function encodeHeads(logical,origin,choice){
  const f=parseFile(logical)
@@ -103,7 +103,7 @@ export function summary(buffer,original){
    }
   }
   const move=offsets(g,k=>f[g+k].base)
-  out.push((g==='M'?'Nam':'Nữ')+' · '+label,'Hạ / trước / trái (%)   '+format([move.drop,move.front,move.shift]),'Cổ XYZ   '+format(read(d.buffer,f[g+'headMode'].profile.neck.offset,3)),'Đầu XYZ   '+format(v.t.slice(0,3)),'Xoay XYZW   '+format(v.t.slice(3,7)),'Tỉ lệ XYZ   '+format(v.t.slice(7)))
+  out.push((g==='M'?'Nam':'Nữ')+' · '+label,'Hạ / trước / trái (%)   '+format([move.drop,move.front,move.shift]),'Cổ XYZ   '+format(read(d.buffer,f[g+'headMode'].profile.neck.offset,3)),'Đầu XYZ   '+format(v.t.slice(0,3)),'Cúi (+) / ngả (−)   '+Number(f[g+'pitch'].base.toFixed(3))+'°','Xoay XYZW   '+format(v.t.slice(3,7)),'Tỉ lệ XYZ   '+format(v.t.slice(7)))
  }
  return out.join('\n')
 }

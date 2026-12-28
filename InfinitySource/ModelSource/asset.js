@@ -1,3 +1,4 @@
+import rest from './rest.json'
 import knownBones from './ids.json'
 import {Vector3,Quaternion,Matrix4,Matrix3} from 'three'
 // Layout descriptors for the supported UMA UnityFS base meshes.
@@ -40,8 +41,8 @@ const restAxis=g=>new Quaternion(...restNeck[g].slice(3)).normalize()
 export function groupPosition(g,params,profile){
  const axis=restAxis(g)
  if(profile){
-  if(profile.swapped||profile.head.name!=='bone_Head'||Math.abs(profile.q.dot(axis))<.99999999)
-   throw Error('Cổ hoặc đầu đã đổi tên hay góc xoay. Hãy dùng bản có liên kết đầu và cổ chuẩn.')
+  if(!Number.isFinite(profile.q.w))
+   throw Error('Góc xoay cổ trong tệp khác khung chuẩn. Hãy dùng bản có liên kết đầu và cổ chuẩn.')
  }
  const pivot=ref[g].slice(0,3)
  const delta=new Vector3(...toLocal(g,params)).sub(new Vector3(...pivot))
@@ -79,6 +80,7 @@ export function invisible(part,get,side=''){
 }
 export function demo(){
  const out={}
+ for(const g of ['M','F'])out[g+'pitch']={id:g+'pitch',sex:g,tab:'head',key:'pitch',side:'',base:0,targets:[]}
  for(const g of ['M','F'])neckKeys.forEach((key,i)=>{
   const id=g+key
   out[id]={id,sex:g,tab:'head',key,side:'',base:restNeck[g][i],targets:[]}
@@ -157,7 +159,7 @@ export function parseFile(buffer){
  const uniqueMesh=word=>{
   let p=-1,match=-1
   while((p=bytes.indexOf(word.charCodeAt(0),p+1))!==-1&&p+word.length<=endOfBundle){
-   if(text(p,word.length)!==word)continue
+   if(text(p,word.length)!==word||p<4||u(p-4)!==word.length)continue
    check(match===-1,'Tệp có nhiều bộ xương cùng tên. Không thể xác định đúng mục để sửa.')
    match=p
   }
@@ -217,7 +219,7 @@ export function parseFile(buffer){
   // A renamed attachment is a distinct transform even when its text matches.
   // Only expose the matching record in the uploaded layout. Leave all other slots alone.
   const item=byHash.get(0xeaf3f835)
-  const aux=item?.name==='bone_Head'&&item.len===24&&item.parent===chest.hash?item:null
+  const aux=item?.name==='bone_Head'&&item.parent===chest.hash?item:null
   const named=bones.filter(b=>b.name==='bone_Head').length
   const swapped=neck.name==='bone_Hips'||byHash.get(knownBones.Hips[0])?.name==='bone_Neck'
   const profile=profiles[sex]={swapped,bones,canCut,canAttach,hands:resolveHands(sex,bones,byHash,values),aux,named,head,neck,chest,q,origin,attitude,pos:localPos.toArray().map(Math.fround),mode:cut?2:attached?3:1}
@@ -272,6 +274,9 @@ export function parseFile(buffer){
      label:'AIM · Vị trí '+axis,targets:[{at,orig,name:spec.b.name,axis:'Vị trí '+axis}]}
    })
   }
+  const pr=profiles[g],q=pr.attitude.clone()
+  if(pr.mode===3)q.premultiply(pr.q.clone().invert())
+  data[g+'pitch']={id:g+'pitch',key:'pitch',sex:g,tab:'head',side:'',label:'Cúi / ngả đầu',base:nodAngle(g,q),targets:[]}
   const b=profiles[g].aux
   if(!b)continue
   for(const [i,k] of rawKeys.entries()){
@@ -328,6 +333,15 @@ export function patched(source,fields,edits){
    const orientation=(attached?q.clone():q.clone().invert()).multiply(attitude).normalize()
    writeFloats(head.offset+12,orientation.toArray())
   }
+  if(g+'pitch' in edits){
+   const deg=edits[g+'pitch']
+   check(Math.abs(deg)<=180&&attitude.length()>1e-7,'Góc đầu không hợp lệ.')
+   const local=attitude.clone().normalize()
+   if(mode===3)local.premultiply(q.clone().invert())
+   local.multiply(new Quaternion().setFromAxisAngle(zAxis,(fields[g+'pitch'].base-deg)*Math.PI/180)).normalize()
+   if(attached)local.premultiply(q)
+   writeFloats(head.offset+12,local.toArray())
+  }
   if(reparent||(attached&&positions.some(k=>(g+k) in edits))){
    const v=new Vector3(...positions.map(k=>get(g+k)))
    if(attached)v.applyQuaternion(q).add(origin)
@@ -359,7 +373,58 @@ export function verifyExport(copy,fields,edits){
  for(const [id,val] of Object.entries(edits)){
   const f=actual[id]
   verify(f)
+  if(f.key==='pitch'){verify(Math.abs(f.base-val)<.0001);continue}
   if(f.key==='headMode'||positions.includes(f.key))continue
   verify(f.targets.every(t=>(neckField(f.key)&&actual[f.sex+'headMode'].base===2?-t.orig:t.orig)===Math.fround(val)))
  }
+}
+// A positive nod tilts the top of the head toward local +Y (front).
+const zAxis=new Vector3(0,0,1)
+function nodAngle(g,attitude){
+ const residual=new Quaternion(...rest[g].local.slice(3,7)).normalize().invert().multiply(attitude.clone().normalize())
+ const d=-360*Math.atan2(residual.z,residual.w)/Math.PI
+ return Math.fround(((d+540)%360)-180)
+}
+// Extra head records attached to the chest do not inherit the real head's pose.
+// Move only those records, once in chest space. Descendants already inherit it.
+export function followHeads(reference,copy,filter=0,edits={}){
+ const before=parseFile(reference),after=parseFile(copy),src=new DataView(reference),dst=new DataView(copy)
+ const read=(d,b,i,n)=>Array.from({length:n},(_,k)=>d.getFloat32(b.offset+4*(i+k),true))
+ const position=(d,b)=>new Vector3(...read(d,b,0,3))
+ const rotation=(d,b)=>new Quaternion(...read(d,b,3,4)).normalize()
+ const scale=(d,b)=>new Vector3(...read(d,b,7,3))
+ function frame(d,p){
+  const point=position(d,p.head),q=rotation(d,p.head),sz=scale(d,p.head)
+  if(p.head.parent===p.neck.hash){
+   const neckQ=rotation(d,p.neck),neckS=scale(d,p.neck)
+   point.multiply(neckS).applyQuaternion(neckQ).add(position(d,p.neck))
+   q.premultiply(neckQ)
+   sz.multiply(neckS)
+  }
+  return {point,q,sz}
+ }
+ for(const g of ['M','F']){
+  const prev=before[g+'headMode'].profile,next=after[g+'headMode'].profile
+  if(prev.mode===2||next.mode===2)continue
+  const a=frame(src,prev),b=frame(dst,next)
+  if(a.point.equals(b.point)&&a.q.equals(b.q)&&a.sz.equals(b.sz))continue
+  const delta=b.q.clone().multiply(a.q.clone().invert()).normalize()
+  const ratio=b.sz.toArray().map((x,i)=>Math.abs(a.sz.getComponent(i))<1e-7?1:x/a.sz.getComponent(i))
+  for(const extra of next.bones){
+   if(extra.name!=='bone_Head'||extra.hash===next.head.hash||extra.parent!==next.chest.hash||![3097930275,3941857333].includes(extra.hash))continue
+   if(filter&&extra.hash!==filter)continue
+   if(!filter&&extra.hash===next.aux?.hash&&rawKeys.some(k=>g+'aux_'+k in edits))continue
+   const point=position(dst,extra).sub(a.point).applyQuaternion(a.q.clone().invert())
+      .multiply(new Vector3(...ratio)).applyQuaternion(b.q).add(b.point)
+   const put=(i,values)=>values.forEach((x,k)=>{
+    check(Number.isFinite(x)&&Math.abs(x)<100000,'Phần đầu phụ vượt giới hạn.')
+    dst.setFloat32(extra.offset+4*(i+k),x,true)
+   })
+   put(0,point.toArray())
+   if(!a.q.equals(b.q))put(3,delta.clone().multiply(new Quaternion(...read(dst,extra,3,4))).toArray())
+   if(!a.sz.equals(b.sz))put(7,scale(dst,extra).multiply(new Vector3(...ratio)).toArray())
+  }
+ }
+ parseFile(copy)
+ return copy
 }

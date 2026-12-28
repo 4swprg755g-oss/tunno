@@ -126,14 +126,15 @@ final class FormaSession: ObservableObject {
     @Published private(set) var state: FormaValues?
     private(set) var frame: FormaFrame?
     private(set) var source: Data?
+    private(set) var importedOriginal: Data?
     private(set) var sourceDigest:String?
     private(set) var r8Pair:AvatarNumbers.Pair?
     @Published var opened = 0
     @Published var openModel = 0
     @Published private(set) var modelName = ""
     private var dragContext: JSContext?
-    func dragPatch(_ bytes:Data, name:String, values:[Float]) throws -> PatchResult {
-        guard AvatarNumbers.valid(values,count:4), values[3] > 0, bytes.count <= 1_000_000,
+    func dragPatch(_ bytes:Data, name:String, values:[Float],action:String = "dragLocal") throws -> PatchResult {
+        guard AvatarNumbers.valid(values,count:4), values[3] > 0, bytes.count <= 32 * 1024 * 1024,
               BodyLayout.match(bytes) != nil else { throw FormaIssue("Tệp hoặc thông số AIM Drag không hợp lệ.") }
         if dragContext == nil {
             guard let js = JSContext(), let url = Bundle.main.url(forResource:"AimDrag",withExtension:"js") else {
@@ -143,7 +144,7 @@ final class FormaSession: ObservableObject {
             guard js.exception == nil else { throw FormaIssue("iOS không khởi tạo được bộ xử lý AIM Drag.") }
             dragContext = js
         }
-        let payload: [String:Any] = ["data":bytes.base64EncodedString(),"x":Double(values[0]),"y":Double(values[1]),
+        let payload: [String:Any] = ["action":action,"data":bytes.base64EncodedString(),"x":Double(values[0]),"y":Double(values[1]),
                                      "z":Double(values[2]),"s":Double(values[3])]
         let input = String(decoding:try JSONSerialization.data(withJSONObject:payload),as:UTF8.self)
         guard let api = dragContext?.objectForKeyedSubscript("InfinityDrag"),
@@ -155,6 +156,15 @@ final class FormaSession: ObservableObject {
             throw FormaIssue("Không đọc được kết quả AIM Drag.")
         }
         return try AvatarNumbers.makeResult(output,name:name,original:bytes,summary:report)
+    }
+    func alignHead(_ patch:PatchResult,key:Int) throws -> PatchResult {
+        let reply = try call(["op":"alignExtra","hash":key,"data":patch.outputData.base64EncodedString()])
+        guard let raw = reply.data, let final = Data(base64Encoded:raw), let original = source else {
+            throw FormaIssue("Không đọc lại được liên kết đầu phụ.")
+        }
+        let aligned = final == patch.outputData ? "" : "\nĐã đồng bộ điểm gắn phụ với đầu."
+        return try AvatarNumbers.makeResult(final,name:patch.fileName,original:original,
+            summary:patch.summary + aligned, changes:patch.changes)
     }
     private var engine: JSContext?
     private var started = false
@@ -208,7 +218,11 @@ final class FormaSession: ObservableObject {
     }
     func importReviewed(_ item:ImportCandidate,keep:Bool) -> Bool {
         let assetVersion = opened, modelVersion = openModel
-        load(item.bytes,name:item.name,keep:keep)
+        load(item.working,name:item.name,keep:keep)
+        if !item.isModel && opened != assetVersion {
+            importedOriginal = item.bytes
+            sourceDigest = item.digest
+        }
         return item.isModel ? modelVersion != openModel : assetVersion != opened
     }
     func adopt(_ data: Data, name: String) { load(data, name: name, keep: false) }
@@ -227,6 +241,7 @@ final class FormaSession: ObservableObject {
                               "data": data.base64EncodedString(), "keep": keep])
                 modelName = ""
                 source = data
+                importedOriginal = data
                 r8Pair = try? AvatarNumbers.resolveR8(data)
                 sourceDigest = AvatarVault.hash(data)
                 opened += 1
@@ -260,8 +275,9 @@ final class FormaSession: ObservableObject {
         var dims = draft.dimensions ?? [:]
         if dims["size"] == nil && draft.bodyMultiplier != 1 { dims["size"] = draft.bodyMultiplier }
         if let old = draft.neckScale, old != 1 && dims["neck"] == nil { dims["neck"] = old }
-        let message: [String:Any] = ["op":"prepareAvatar","keep":keep,"groupMove":draft.groupMove,
+        var message: [String:Any] = ["op":"prepareAvatar","keep":keep,"groupMove":draft.groupMove,
                                     "dimensions":dims,"columns":draft.resolvedColumns]
+        if let pitch = draft.headPose?["pitch"] { message["pitch"] = pitch }
         let answer = try call(message)
         guard let text = answer.data, let data = Data(base64Encoded:text) else {
             throw FormaIssue("Không thể chuẩn bị dữ liệu Avatar.")

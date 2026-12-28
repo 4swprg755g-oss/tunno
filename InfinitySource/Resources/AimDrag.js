@@ -34,7 +34,7 @@ function utf8(bytes) {
   return decodeURIComponent(escape(text));
 }
 function check(ok) {
-  if (!ok) throw new Error('Cấu trúc AIM Drag không tương thích. Đã giữ nguyên tệp.');
+  if (!ok) throw new Error('Cấu trúc điểm gắn Avatar không tương thích. Đã giữ nguyên tệp.');
 }
 
 /* ═══════════ LZ4 ═══════════ */
@@ -700,12 +700,73 @@ function applyPreset2(orig, b, opt){
   };
 }
 
+// Shrink only the selected string and its containing object. Leave an unused
+// gap after the object, so other objects, the index and CAB offsets never move.
+function rebind(raw,kind,v){
+  const key=kind==='r8'?-1197037021:-353109963
+  const output=raw.slice(),b=parseBundle(raw),node=b.nodes[0]
+  check(b.blocks.length===1&&(b.blocks[0].f&63)===0&&node.off===0&&b.dataStart+node.size<=b.declared)
+  const sf=parseSF(raw.subarray(b.dataStart,b.dataStart+node.size))
+  const names=new Set(['BaseBoneMale_Mesh','BaseBoneFemale_Mesh'])
+  const targets=[]
+  for(const obj of sf.objs){
+    const objStart=b.dataStart+sf.dataOffset+obj.off
+    const body=objBody(sf,obj)
+    if(body.length<32||sf.types[obj.tid].cid!==114)continue
+    const types=buildNodes(sf.types[obj.tid])
+    if(!types.some(n=>n.level===1&&n.name==='meshData'))continue
+    const trace=[],m=readObj(sf,obj,trace)
+    if(!names.has(m.m_Name))continue
+    names.delete(m.m_Name)
+    const bones=m.meshData.umaBones,fields=trace.filter(f=>f.node==='name')
+    check(bones.length===fields.length&&bones.filter(t=>t.hash===key).length===1)
+    const index=bones.findIndex(x=>x.hash===key),f=fields[index],n=bones[index]
+    const parent=-1541408846
+    check(n.hash===key&&bones.some(x=>x.hash===parent))
+    check(n.parent===parent||kind==='r8'&&n.parent===1892485702)
+    const newName=wstr('bone_Head'),oldSize=a4(4+f.len)
+    const trim=oldSize-newName.length,tail=f.start+oldSize
+    check(trim>=0&&tail+8<=body.length&&f.start>=40&&body.length===obj.size)
+    const next=output.subarray(objStart,objStart+obj.size),view=new DataView(next.buffer,next.byteOffset,next.byteLength)
+    next.set(newName,f.start)
+    next.set(body.subarray(tail),f.start+newName.length)
+    if(trim){
+      next.fill(0,body.length-trim)
+      new DataView(output.buffer).setUint32(b.dataStart+obj.ent+(sf.version===17?12:16),body.length-trim,true)
+    }
+    const idAt=f.start+newName.length
+    check(view.getInt32(idAt,true)===key)
+    view.setInt32(idAt+4,parent,true)
+    if(kind==='drag'){
+      const [x,y,z,s]=v
+      for(const [slot,value] of [[0,x],[1,y],[2,z],[7,-s],[8,s],[9,1]])view.setFloat32(f.start-40+4*slot,value,true)
+    }
+    targets.push(obj.pid)
+  }
+  check(!names.size&&targets.length===2)
+  const back=parseSF(output.subarray(b.dataStart,b.dataStart+node.size))
+  for(const pid of targets){
+    const o=back.objs.find(x=>x.pid===pid)
+    const item=readObj(back,o,[]).meshData.umaBones.find(x=>x.hash===key)
+    check(item.name==='bone_Head'&&item.parent===-1541408846)
+  }
+  return output
+}
+
 function apply(json) {
   try {
-    const {data,x,y,z,s}=JSON.parse(json);
+    const {data,x,y,z,s,action}=JSON.parse(json);
+    if(action==='linkR8'){
+      const raw=new Uint8Array(decode(data))
+      return JSON.stringify({data:encode(rebind(raw,'r8').buffer),text:'AIM R8 · Đã kiểm tra tên và xương cha'})
+    }
     const values=[x,y,z,s].map(Math.fround);
-    check([x,y,z,s].every(Number.isFinite) && values.every(v=>Number.isFinite(v)&&Math.abs(v)<=10) && values[3]>0 && data.length<2000000);
+    check([x,y,z,s].every(Number.isFinite) && values.every(v=>Number.isFinite(v)&&Math.abs(v)<=10) && values[3]>0 && data.length<45000000);
     const d=new Uint8Array(decode(data)), b=parseBundle(d);
+    if(action==='dragLocal'){
+      const out=rebind(d,'drag',values)
+      return JSON.stringify({data:encode(out.buffer),text:'AIM Drag · Nam và Nữ · Giữ nguyên danh mục tệp'})
+    }
     const result=applyPreset2(d,b,{x:values[0],y:values[1],z:values[2],s:values[3]});
     const summary=['AIM Drag · Nam và Nữ · '+result.extra.names.length+' mục'];
     for(let i=0;i<3;i++) summary.push('Vị trí '+'XYZ'[i]+'  '+values[i].toPrecision(9));

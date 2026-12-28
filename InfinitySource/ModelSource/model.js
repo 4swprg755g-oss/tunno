@@ -262,6 +262,7 @@ export function makeModel(female=false){
   const rootDelta=neckOffsets(female?'F':'M',get)
   neck.position.set(rootDelta.shift*.08,2.41-rootDelta.drop*.08,rootDelta.front*.08)
   head.position.set((shift-rootDelta.shift)*.08,(attached?2.41:0)+.378-(drop-rootDelta.drop)*.08,(front-rootDelta.front)*.08)
+  head.rotation.x=(get('pitch')||0)*Math.PI/180
   head.visible=!invisible('head',get)
   for(const child of neck.children)if(child!==head)child.visible=head.visible&&!attached&&drop-rootDelta.drop<5
   for(const s of ['L','R']){

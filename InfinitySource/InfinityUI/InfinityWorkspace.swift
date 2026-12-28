@@ -26,7 +26,6 @@ struct InfinityWorkspace: View {
     @State private var request: ImportAction?
     @State private var picking = false
     @State private var comparing = false
-    @State private var externalURLs:[URL] = []
     @State private var importToBody = false
     @State private var busy = false
     @State private var transfer: FormaOutput?
@@ -77,9 +76,6 @@ struct InfinityWorkspace: View {
     private var observingSession: some View {
         observingScene
         .onChange(of:session.opened) { number in
-            if draft.preset == .diTat {
-                draft = .start
-            }
             if number > 1 { confirm("Đã nạp \(session.source?.count ?? 0) byte") }
         }
         .onChange(of:session.openModel) { _ in openInfinity(.bodyTab); confirm("Đã nạp mẫu 3D") }
@@ -88,15 +84,18 @@ struct InfinityWorkspace: View {
         observingSession
         .sheet(item:$page,onDismiss:afterPanel) { item in panel(item).accentColor(Ink.rgb(tone)).tint(Ink.rgb(tone)) }
         .sheet(item:$session.output,onDismiss:adoptOutput) { file in
-            FormaExportSheet(file:file,store:store,source:session.source,sourceName:session.state?.filename ?? "assetindexer") { transfer = file }.accentColor(Ink.rgb(tone))
+            FormaExportSheet(file:file,store:store,source:session.importedOriginal ?? session.source,sourceName:session.state?.filename ?? "assetindexer") { transfer = file }.accentColor(Ink.rgb(tone))
         }
     }
     private var presentingImports: some View {
         presentingPanels
-        .sheet(isPresented:$picking,onDismiss:finishPick) {
-            InfinityDocumentPicker { urls in
-                externalURLs = urls
-                picking = false
+        .fileImporter(isPresented:$picking,allowedContentTypes:[.data,.item],allowsMultipleSelection:true) { result in
+            picking = false
+            switch result {
+            case .success(let urls):
+                if !urls.isEmpty { read(urls,compare:comparing,body:importToBody) }
+            case .failure(let problem):
+                if (problem as NSError).code != NSUserCancelledError { session.notice = problem.localizedDescription }
             }
         }
         .sheet(item:$batch,onDismiss:commitSelection) { review in
@@ -134,7 +133,7 @@ struct InfinityWorkspace: View {
         }
         if page != nil { deferredURL = url; page = nil; return }
         if session.output != nil { deferredURL = url; session.output = nil; return }
-        read([url],compare:false,body:false)
+        read([url],compare:false,body:selected == .bodyTab)
     }
     private func openInfinity(_ next:Destination) {
         switchTo(next)
@@ -215,7 +214,9 @@ struct InfinityWorkspace: View {
         if let incoming = deferredURL { deferredURL = nil; transfer = nil; receive(incoming); return }
         if let next = transfer {
             transfer = nil
+            let revision = session.opened
             session.adopt(next.editable ?? next.bytes,name:next.name)
+            if revision != session.opened { draft = .start }
         }
     }
     private func afterPanel() {
@@ -250,15 +251,9 @@ struct InfinityWorkspace: View {
         guard !busy && !picking && batch == nil else { return }
         comparing = compare
         importToBody = body
-        externalURLs = []
         picking = true
     }
     private func bodyImport() { chooseExternal(false,true) }
-    private func finishPick() {
-        let urls = externalURLs
-        externalURLs = []
-        if !urls.isEmpty { read(urls,compare:comparing,body:importToBody) }
-    }
     private func reviewHistory(_ file:DeviceSpace.File) {
         stage(compare:false,body:true) {
             var result = ImportBatch()
@@ -282,6 +277,10 @@ struct InfinityWorkspace: View {
             let worker: Task<ImportBatch, Never> = Task.detached(priority:.userInitiated) { scan() }
             let result = await worker.value
             busy = false
+            if result.items.isEmpty {
+                session.notice = result.problems.prefix(4).joined(separator:"\n")
+                return
+            }
             batch = result
         }
     }
@@ -291,6 +290,7 @@ struct InfinityWorkspace: View {
         if comparing { session.compare(chosen.bytes); return }
         guard session.importReviewed(chosen,keep:keepEdits) else { return }
         if !keepEdits { draft = .start }
+        if chosen.bytes != chosen.working { confirm("Đang chỉnh trên bản giải nén") }
         switchTo(importToBody || chosen.isModel ? .bodyTab : .avatar)
         if preserveInput {
             Task {

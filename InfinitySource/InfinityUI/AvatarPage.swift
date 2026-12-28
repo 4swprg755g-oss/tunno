@@ -15,7 +15,7 @@ extension CustomAvatarProfile {
         presetID = new.id
         let pos: [Float]
         switch new {
-        case .headGroup, .diTat: pos = [0,0,0]
+        case .headGroup, .diTat, .aimMagic: pos = [0,0,0]
         case .aimDrag: pos = AvatarNumbers.drag
         case .aimR8: pos = AvatarNumbers.r8
         }
@@ -25,7 +25,8 @@ extension CustomAvatarProfile {
         dragValues = nil
         r8Edits = nil
         linkR8 = nil
-        headPose = nil
+        headPose = new == .aimMagic ? ["drop":19,"front":12,"shift":0] : nil
+        magicNeck = nil
         useAvatarHead = false
     }
     // Older profiles stored [male X, female X, female Z, scale].
@@ -57,7 +58,7 @@ extension CustomAvatarProfile {
         case .aimDrag:
             let d = sharedDrag
             return [d[0],d[1],d[2],0,0,0,1,d[3],d[3],1]
-        case .headGroup, .diTat: return [posX,posY,posZ,0,0,0,1,1,1,1]
+        case .headGroup, .diTat, .aimMagic: return [posX,posY,posZ,0,0,0,1,1,1,1]
         }
     }
     static let groupLimits:[Float] = [80,45,55]
@@ -93,7 +94,7 @@ extension CustomAvatarProfile {
             var values = r8Edits ?? [:]
             values[index] = value
             r8Edits = values
-        case .diTat, .headGroup: break
+        case .diTat, .headGroup, .aimMagic: break
         }
     }
     mutating func useR8Reference() {
@@ -108,7 +109,8 @@ extension CustomAvatarProfile {
         if keepPosition && preset == .headGroup {
             for (key,value) in groupMove { common[key] = value*100 }
         }
-        let axes = keepPosition && preset != .headGroup && next != .headGroup ? (editedPositionAxes ?? []) : []
+        let transferringSlot = (preset == .aimDrag || preset == .aimR8) && (next == .aimDrag || next == .aimR8)
+        let axes = keepPosition && transferringSlot ? (editedPositionAxes ?? []) : []
         if next == .aimR8 { useR8Reference() } else { choose(next) }
         for i in axes where (0...2).contains(i) { edit(i,old[i]) }
         if next == .headGroup {
@@ -118,7 +120,18 @@ extension CustomAvatarProfile {
         }
         if !common.isEmpty { headPose = common }
     }
+    var avatarRequest: [String:Any] {
+        var dims = dimensions ?? [:]
+        if dims["size"] == nil && bodyMultiplier != 1 { dims["size"] = bodyMultiplier }
+        if let old = neckScale, old != 1 && dims["neck"] == nil { dims["neck"] = old }
+        let fraction: Float = preset == .aimMagic ? (magicNeck ?? 100) / 100 : (preset == .diTat ? 1 : 0.5)
+        var message: [String:Any] = ["op":"prepareAvatar","keep":true,"groupMove":groupMove,
+            "dimensions":dims,"columns":resolvedColumns,"magic":preset == .aimMagic,"neckShare":fraction]
+        if let pitch = headPose?["pitch"] { message["pitch"] = pitch }
+        return message
+    }
     var safeToImport: Bool {
+        if let fraction = magicNeck, preset != .aimMagic || !fraction.isFinite || !(0...100).contains(fraction) { return false }
         if let y = dragY, !y.isFinite || abs(y) > 10 { return false }
         if let axes = editedPositionAxes, axes.count > 3 || Set(axes).count != axes.count || !axes.allSatisfy({ (0...2).contains($0) }) { return false }
         if let d = dragValues, !AvatarNumbers.valid(d,count:4) || d[3] <= 0 { return false }
@@ -162,12 +175,13 @@ struct AvatarPage: View {
     @State private var previewError = ""
     @State private var pending = false
     @State private var collapse = false
+    @State private var bakeToMesh = false
     private var swap:Bool { draft.preset == .diTat }
     private var attachment: Bool { draft.preset == .aimR8 || draft.preset == .aimDrag }
 
-    @AppStorage("Infinity.avatar.keepPosition") private var keepPosition = false
+    @AppStorage("Infinity.avatar.keepPosition") private var keepPosition = true
     private var previewID:String {
-        return "\(session.opened)-\(session.state?.dirty ?? 0)-\(gender)-\(showSource)-\(collapse)-" + draft.fingerprint.base64EncodedString()
+        return "\(session.opened)-\(session.editRevision)-\(gender)-\(showSource)-\(collapse)-" + draft.fingerprint.base64EncodedString()
     }
     var body:some View {
         GeometryReader { bounds in
@@ -251,10 +265,11 @@ struct AvatarPage: View {
         guard draft.safeToImport else { throw AvatarNumbers.Issue("Kiểm tra thông số, tỉ lệ và góc xoay của mẫu.") }
         let base = try session.prepareAvatar(draft,keep:true)
         switch draft.preset {
-        case .headGroup:
+        case .headGroup, .aimMagic:
             guard let original = session.source else { throw AvatarNumbers.Issue("Nạp tệp trước khi chỉnh.") }
             let report = try session.audit(base,preserveHead:false)
-            return try AvatarNumbers.makeResult(base,name:name,original:original,summary:report)
+            let caption = draft.preset == .aimMagic ? "AIM Magic · Gắn đầu vào thân trên · Cổ đi theo "+String(draft.magicNeck ?? 100)+"%" : report
+            return try AvatarNumbers.makeResult(base,name:name,original:original,summary:caption)
         case .aimDrag:
             let drag = try session.dragPatch(base,name:name,values:draft.sharedDrag,action:"dragLocal")
             return try session.alignHead(drag,key:3941857333)
@@ -306,6 +321,7 @@ struct AvatarPage: View {
                     }.padding(.top,10)
                 }.surface()
                 advanced
+                outputSettings
                 Button(action:process) {
                     Label("Tạo tệp " + (draft.preset.title.components(separatedBy:" · ").last ?? "Avatar"),systemImage:"wand.and.stars")
                 }.buttonStyle(AccentButton()).disabled(session.source == nil || (draft.preset == .aimR8 && session.r8Pair == nil))
@@ -316,10 +332,23 @@ struct AvatarPage: View {
             }.padding(16)
         }
         .onChange(of:draft.fingerprint) { _ in result = nil; showSource = false }
+        .onChange(of:session.editRevision) { _ in result = nil; showSource = false }
         .onChange(of:session.opened) { _ in result = nil; showSource = false }
         .sheet(isPresented:$saving) { saveForm }
     }
 
+    private var outputSettings: some View {
+        VStack(alignment:.leading,spacing:10) {
+            Label("Cách ghi đầu và cơ thể",systemImage:"square.3.layers.3d").font(.headline)
+            Picker("Cách ghi", selection:$bakeToMesh) {
+                Text("Xương").tag(false)
+                Text("Lưới").tag(true)
+            }.pickerStyle(.segmented)
+            Text(bakeToMesh
+                 ? "Ghi biến đổi vào ma trận lưới. Giữ bản Xương để sửa tiếp, vì các thanh có thể hiện số gốc khi nạp lại bản Lưới."
+                 : "Giữ thông số xương để nạp lại và chỉnh tiếp. Nếu tư thế bị hoạt ảnh ghi đè, thử xuất bản Lưới.").hint()
+        }.surface()
+    }
     private var advanced: some View {
         DisclosureGroup("Chỉnh cơ thể cho Nam và Nữ") {
             VStack(alignment:.leading,spacing:14) {
@@ -467,15 +496,28 @@ struct AvatarPage: View {
                 summary:summary,changes:candidate.changes)
             guard patch.outputData.count == source.count else { throw AvatarNumbers.Issue("Kích thước tệp không khớp.") }
             _ = try session.snapshot(patch.outputData,sex:gender)
+            let logical = patch.outputData
+            let translated = bakeToMesh ? try session.surfaceOutput(logical) : nil
+            let bytes = translated?.bytes ?? logical
+            let baked = logical != bytes
+            let count = zip(bytes,source).reduce(0) { $0 + ($1.0 == $1.1 ? 0 : 1) }
+            var report = count == 0 ? "Bản sao giống tệp đã nạp." : "Đã kiểm tra \(count) byte khác bản nạp."
+            if let mesh = translated {
+                report += baked ? "\nBản Lưới · Đã đối chiếu ma trận\n" + mesh.report + "\nThông số trước khi chuyển sang lưới" : "\nChưa có biến đổi cần chuyển sang lưới. Giữ dữ liệu xương."
+            } else { report += "\nBản Xương" }
             result = patch
-            let report = patch.outputData == source ? "Bản sao giống tệp đã nạp.\n" + patch.summary : "Đã kiểm tra \(patch.changedBytesCount) byte khác bản nạp.\n" + patch.summary
-            session.output = FormaOutput(name:patch.fileName,bytes:patch.outputData,isModel:false,headReadback:report,localOnly:true)
+            session.output = FormaOutput(name:patch.fileName,bytes:bytes,isModel:false,
+                headReadback:report+"\n"+patch.summary,editable:baked ? logical : nil,localOnly:true)
         } catch { session.notice = error.localizedDescription }
     }
     private func resultPanel(_ patch:PatchResult) -> some View {
         VStack(alignment:.leading,spacing:12) {
             Text(patch.summary).font(.subheadline)
-            Button("Chỉnh tiếp bản Xương trong Cơ thể") { session.adopt(patch.outputData,name:patch.fileName); goBody() }
+            Button("Chỉnh tiếp bản Xương trong Cơ thể") {
+                let revision = session.opened
+                session.adopt(patch.outputData,name:patch.fileName)
+                if revision != session.opened { draft = .start; goBody() }
+            }
                 .buttonStyle(AccentButton(filled:false))
             if !patch.changes.isEmpty {
                 DisclosureGroup(attachment ? "Chi tiết điểm gắn" : "Chi tiết thay đổi") {
@@ -506,7 +548,7 @@ private struct SharedPresetEditor: View {
     private var group: Bool { draft.preset == .headGroup }
     private var chooser: some View {
         Menu {
-            ForEach([AvatarPreset.headGroup, .diTat, .aimDrag, .aimR8]) { item in
+            ForEach([AvatarPreset.headGroup, .diTat, .aimDrag, .aimR8, .aimMagic]) { item in
                 Button {
                     if item != draft.preset { draft.selectPreset(item,keepPosition:keepPosition) }
                 } label: {
@@ -573,6 +615,7 @@ private struct SharedPresetEditor: View {
             Text("Theo tệp giữ tư thế ban đầu của mỗi nhân vật. Mắt, tóc hoặc phụ kiện ở tệp khác có thể không đi theo. Mô hình không xác nhận vị trí trúng đạn.").hint()
         }
     }
+    private var magic: Bool { draft.preset == .aimMagic }
     private var drag: Bool { draft.preset == .aimDrag }
     private var r8: Bool { draft.preset == .aimR8 }
     private var swap: Bool { draft.preset == .diTat }
@@ -606,7 +649,7 @@ private struct SharedPresetEditor: View {
                 let current = draft.preset
                 let pose = draft.headPose
                 draft.choose(current)
-                if current != .headGroup { draft.headPose = pose }
+                if current != .headGroup && current != .aimMagic { draft.headPose = pose }
             }.font(.caption.bold()).padding(.vertical,7)
         }.foregroundColor(available ? Color.accentColor : Color.orange)
     }
@@ -626,6 +669,10 @@ private struct SharedPresetEditor: View {
             } else {
                 Text("Nạp tệp assetindexer UnityFS có đủ bộ xương Nam và Nữ. Infinity sẽ tìm lại điểm gắn khi mở tệp.").hint()
             }
+        } else if magic {
+            Label("AIM Magic · Gắn vào thân trên", systemImage:"sparkles").font(.subheadline.bold())
+            Text("Đầu nối trực tiếp với thân trên. Đặt 0% để cổ ở vị trí gốc, 100% để cổ đi theo đầu. Dùng các nút bên dưới để chọn vị trí.").hint()
+            PresetNumber(title:"Cổ đi theo đầu (%)",value:Binding(get:{ draft.magicNeck ?? 100 },set:{ draft.magicNeck = $0 }),range:0...100,step:1,adjustment:5)
         } else if group {
             Text("Đầu và cổ di chuyển cùng nhau. Chỉnh tư thế sẽ hiện lại đầu nếu tệp đã cắt đầu.").hint()
         } else if drag {
@@ -672,7 +719,7 @@ private struct SharedPresetEditor: View {
             descriptionPanel
             Divider()
             poseFields
-            if !group && available {
+            if !group && !magic && available {
                 Divider()
                 Text(swap ? "VỊ TRÍ CỤC BỘ CỦA ĐẦU" : "VỊ TRÍ ĐIỂM GẮN").smallTitle()
                 field(0,"Vị trí X · Lên / xuống")
@@ -681,10 +728,10 @@ private struct SharedPresetEditor: View {
                 if drag { field(7,"Tỉ lệ chung") }
                 if r8 { r8Fields }
                 Text("Chạm vào số để nhập chính xác. Hướng di chuyển phụ thuộc trục cục bộ của xương.").hint()
-                Divider()
-                Toggle("Giữ vị trí khi đổi mẫu",isOn:$keepPosition).font(.subheadline)
-                if keepPosition { Text("Giữ tư thế đầu và cổ khi đổi mẫu. Các trục điểm gắn được lưu riêng với tư thế đầu.").hint() }
             }
+            Divider()
+            Toggle("Giữ vị trí khi đổi mẫu",isOn:$keepPosition).font(.subheadline)
+            if keepPosition { Text("Giữ tư thế đầu và cổ khi đổi mẫu. Các trục điểm gắn được lưu riêng với tư thế đầu.").hint() }
         }.surface()
     }
 }

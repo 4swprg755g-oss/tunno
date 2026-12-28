@@ -261,10 +261,11 @@ export function makeModel(female=false){
   if(head.parent!==parent)parent.add(head)
   const rootDelta=neckOffsets(female?'F':'M',get)
   neck.position.set(rootDelta.shift*.08,2.41-rootDelta.drop*.08,rootDelta.front*.08)
-  head.position.set((shift-rootDelta.shift)*.08,(attached?2.41:0)+.378-(drop-rootDelta.drop)*.08,(front-rootDelta.front)*.08)
+  if(attached)head.position.set(shift*.08,2.788-drop*.08,front*.08)
+  else head.position.set((shift-rootDelta.shift)*.08/neck.scale.x,.378-(drop-rootDelta.drop)*.08/neck.scale.y,(front-rootDelta.front)*.08/neck.scale.z)
   head.rotation.x=(get('pitch')||0)*Math.PI/180
   head.visible=!invisible('head',get)
-  for(const child of neck.children)if(child!==head)child.visible=head.visible&&!attached&&drop-rootDelta.drop<5
+  for(const child of neck.children)if(child!==head)child.visible=head.visible&&(!attached||Math.abs(drop-rootDelta.drop)<5)
   for(const s of ['L','R']){
    const {arm,fore,hand}=arms[s],{thigh,shin,foot}=legs[s],dir=s==='L'?1:-1
    arm.visible=!invisible('arm',get,s);thigh.visible=!invisible('leg',get,s)

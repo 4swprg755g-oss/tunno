@@ -130,6 +130,7 @@ final class FormaSession: ObservableObject {
     private(set) var sourceDigest:String?
     private(set) var r8Pair:AvatarNumbers.Pair?
     @Published var opened = 0
+    private(set) var editRevision = 0
     @Published var openModel = 0
     @Published private(set) var modelName = ""
     private var dragContext: JSContext?
@@ -163,8 +164,26 @@ final class FormaSession: ObservableObject {
             throw FormaIssue("Không đọc lại được liên kết đầu phụ.")
         }
         let aligned = final == patch.outputData ? "" : "\nĐã đồng bộ điểm gắn phụ với đầu."
+        var summary = patch.summary
+        var changes = patch.changes
+        if !aligned.isEmpty, key == 3097930275 {
+            let pair = try AvatarNumbers.resolveR8(final)
+            summary = "AIM R8 · Giá trị cuối tệp"
+            changes = []
+            for slot in pair.both {
+                guard slot.bone.parent == 2753558450, slot.bone.name == "bone_Head" else {
+                    throw FormaIssue("Điểm gắn R8 không còn nối với thân trên.")
+                }
+                let before = slot.title == pair.male.title ? r8Pair?.male : r8Pair?.female
+                summary += "\n" + slot.title + " · XYZ " + slot.values.prefix(3).map { BodyLayout.display($0) }.joined(separator:"  ")
+                for i in slot.values.indices {
+                    changes.append(PatchChangeRow(field:slot.title+" · "+BodyLayout.titles[i],
+                      beforeVal:before.map { BodyLayout.display($0.values[i]) } ?? "—",afterVal:BodyLayout.display(slot.values[i])))
+                }
+            }
+        }
         return try AvatarNumbers.makeResult(final,name:patch.fileName,original:original,
-            summary:patch.summary + aligned, changes:patch.changes)
+            summary:summary + aligned, changes:changes)
     }
     private var engine: JSContext?
     private var started = false
@@ -187,6 +206,7 @@ final class FormaSession: ObservableObject {
         let result = try JSONDecoder().decode(FormaResult.self, from: Data(json.utf8))
         if let reason = result.failure { throw FormaIssue(reason) }
         if let values = result.state, let next = result.frame {
+            editRevision &+= 1
             frame = next
             state = values
         }
@@ -262,22 +282,9 @@ final class FormaSession: ObservableObject {
         }
         return bytes
     }
-    func previewAvatar(_ draft:CustomAvatarProfile) throws {
-        var dims = draft.dimensions ?? [:]
-        if dims["size"] == nil && draft.bodyMultiplier != 1 { dims["size"] = draft.bodyMultiplier }
-        if let old = draft.neckScale, old != 1 && dims["neck"] == nil { dims["neck"] = old }
-        let head:[String:Float] = ["hpX":draft.posX,"hpY":draft.posY,"hpZ":draft.posZ,
-                                  "head":draft.scaleX,"depth":draft.scaleY,"wide":draft.scaleZ]
-        _ = try call(["op":"previewAvatar","keep":draft.useAvatarHead == false,
-                      "dimensions":dims,"columns":draft.resolvedColumns,"head":head])
-    }
     func prepareAvatar(_ draft: CustomAvatarProfile, keep: Bool) throws -> Data {
-        var dims = draft.dimensions ?? [:]
-        if dims["size"] == nil && draft.bodyMultiplier != 1 { dims["size"] = draft.bodyMultiplier }
-        if let old = draft.neckScale, old != 1 && dims["neck"] == nil { dims["neck"] = old }
-        var message: [String:Any] = ["op":"prepareAvatar","keep":keep,"groupMove":draft.groupMove,
-                                    "dimensions":dims,"columns":draft.resolvedColumns]
-        if let pitch = draft.headPose?["pitch"] { message["pitch"] = pitch }
+        var message = draft.avatarRequest
+        message["keep"] = keep
         let answer = try call(message)
         guard let text = answer.data, let data = Data(base64Encoded:text) else {
             throw FormaIssue("Không thể chuẩn bị dữ liệu Avatar.")

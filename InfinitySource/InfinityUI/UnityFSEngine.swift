@@ -3,7 +3,7 @@ import CryptoKit
 
 enum AvatarPreset: Int, CaseIterable, Identifiable {
     // Use a new persisted identifier so that a removed preset never becomes R8.
-    case diTat = 1, aimDrag = 2, aimR8 = 11, headGroup = 12
+    case diTat = 1, aimDrag = 2, aimR8 = 11, headGroup = 12, aimMagic = 13
     var id: Int { rawValue }
     var title: String {
         switch self {
@@ -11,6 +11,7 @@ enum AvatarPreset: Int, CaseIterable, Identifiable {
         case .aimDrag: return "2 · AIM Drag USP"
         case .aimR8: return "3 · AIM R8"
         case .headGroup: return "Đầu và cổ"
+        case .aimMagic: return "4 · AIM Magic"
         }
     }
 }
@@ -50,6 +51,7 @@ struct CustomAvatarProfile: Identifiable, Codable {
     var dragY: Float? = nil
     var editedPositionAxes: [Int]? = nil
     var headPose: [String:Float]? = nil
+    var magicNeck: Float? = nil
     var linkR8: Bool? = nil
     var r8Edits: [Int:Float]? = nil
     var resolvedColumns: [String:Bool] {

@@ -38,7 +38,7 @@ const restNeck={
  F:[-.12443061918020248,-.02135535143315792,-6.67748309979288e-8,1.330124161855184e-13,4.947232241647725e-7,-.17836859822273254,.9839637875556946]
 }
 const restAxis=g=>new Quaternion(...restNeck[g].slice(3)).normalize()
-export function groupPosition(g,params,profile){
+export function groupPosition(g,params,profile,share=1,sizes=[1,1,1]){
  const axis=restAxis(g)
  if(profile){
   if(!Number.isFinite(profile.q.w))
@@ -46,11 +46,16 @@ export function groupPosition(g,params,profile){
  }
  const pivot=ref[g].slice(0,3)
  const delta=new Vector3(...toLocal(g,params)).sub(new Vector3(...pivot))
- const root=delta.applyQuaternion(axis).add(new Vector3(...restNeck[g].slice(0,3)))
- return {pivot,neck:root.toArray().map(Math.fround)}
+ check(Number.isFinite(share)&&share>=0&&share<=1,'Tỉ lệ di chuyển cổ không hợp lệ.')
+ const root=delta.clone().multiplyScalar(share).applyQuaternion(axis).add(new Vector3(...restNeck[g].slice(0,3)))
+ const local=pivot.map((v,i)=>{
+  if(share===1)return v
+  check(Number.isFinite(sizes[i])&&Math.abs(sizes[i])>=.0001,'Hãy tăng kích thước cổ trước khi di chuyển đầu.')
+  return Math.fround(v+delta.getComponent(i)*(1-share)/sizes[i])
+ })
+ return {pivot:local,neck:root.toArray().map(Math.fround)}
 }
 function localDelta(g,get){
- if(get('headMode')===3)return [0,0,0]
  const xyz=neckKeys.map(k=>get(k))
  if(!xyz.every(Number.isFinite))return [0,0,0]
  return new Vector3(...xyz).sub(new Vector3(...restNeck[g].slice(0,3))).applyQuaternion(restAxis(g).invert()).toArray()
@@ -63,10 +68,12 @@ export function neckOffsets(sex,get){
 }
 export function offsets(sex,get){
  const [x,y,z,s]=ref[sex], c=Math.sqrt(1-s*s)
- const d=localDelta(sex,get)
- const dx=(get('hpX')+d[0]-x)/.009,dy=(get('hpY')+d[1]-y)/.009
+ const attached=get('headMode')===3
+ const d=attached?[0,0,0]:localDelta(sex,get)
+ const length=attached?1:(get('neck')??1),width=attached?1:(get('neckW')??1)
+ const dx=((get('hpX')-x)*length+d[0])/.009,dy=((get('hpY')-y)*width+d[1])/.009
  const round=v=>Math.round(v*1000)/1000||0
- return {drop:round(dx*c+dy*s),front:round(-dx*s+dy*c),shift:round((get('hpZ')+d[2]-z)/.009)}
+ return {drop:round(dx*c+dy*s),front:round(-dx*s+dy*c),shift:round(((get('hpZ')-z)*width+d[2])/.009)}
 }
 export function toLocal(sex,{drop,front,shift}){
  const [x,y,z,s]=ref[sex], c=Math.sqrt(1-s*s)
@@ -213,7 +220,8 @@ export function parseFile(buffer){
   const attitude=new Quaternion(...values(head,3,4))
   const canAttach=Math.abs(q.length()-1)<.01&&Math.abs(attitude.length()-1)<.01
   q.normalize()
-  const origin=new Vector3(...values(neck,0,3))
+  // Chest-parented heads do not inherit translation of the neck.
+  const origin=new Vector3(...restNeck[sex].slice(0,3))
   const localPos=new Vector3(...values(head,0,3))
   if(attached)localPos.sub(origin).applyQuaternion(q.clone().invert())
   // A renamed attachment is a distinct transform even when its text matches.
@@ -405,8 +413,17 @@ export function followHeads(reference,copy,filter=0,edits={}){
  }
  for(const g of ['M','F']){
   const prev=before[g+'headMode'].profile,next=after[g+'headMode'].profile
-  if(prev.mode===2||next.mode===2)continue
-  const a=frame(src,prev),b=frame(dst,next)
+  if(next.mode===2)continue
+  // A preset writes an absolute attachment every time. Its reference is the
+  // rest pose, even after reopening an already posed file. Other linked records
+  // follow only the change since import and keep their individual offsets.
+  function restFrame(){
+   const t=rest[g].local,q=restAxis(g)
+   const s=g==='M'?new Vector3(1,1,1):new Vector3(1.0000001192092896,1.0000001192092896,1)
+   const point=new Vector3(...t.slice(0,3)).multiply(s).applyQuaternion(q).add(new Vector3(...restNeck[g].slice(0,3)))
+   return {point,q:q.multiply(new Quaternion(...t.slice(3,7)).normalize()),sz:s.multiply(new Vector3(...t.slice(7)))}
+  }
+  const a=filter||prev.mode===2?restFrame():frame(src,prev),b=frame(dst,next)
   if(a.point.equals(b.point)&&a.q.equals(b.q)&&a.sz.equals(b.sz))continue
   const delta=b.q.clone().multiply(a.q.clone().invert()).normalize()
   const ratio=b.sz.toArray().map((x,i)=>Math.abs(a.sz.getComponent(i))<1e-7?1:x/a.sz.getComponent(i))
@@ -421,7 +438,9 @@ export function followHeads(reference,copy,filter=0,edits={}){
     dst.setFloat32(extra.offset+4*(i+k),x,true)
    })
    put(0,point.toArray())
-   if(!a.q.equals(b.q))put(3,delta.clone().multiply(new Quaternion(...read(dst,extra,3,4))).toArray())
+   // Drag replaces position and scale only. Existing rotations have already
+   // followed the incremental pose in checkedCopy and must not rotate twice.
+   if(!(filter===3941857333&&prev.aux)&&!a.q.equals(b.q))put(3,delta.clone().multiply(new Quaternion(...read(dst,extra,3,4))).toArray())
    if(!a.sz.equals(b.sz))put(7,scale(dst,extra).multiply(new Vector3(...ratio)).toArray())
   }
  }

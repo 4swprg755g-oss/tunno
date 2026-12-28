@@ -1,10 +1,12 @@
-# Infinity 10.0 · bản dựng 108
+# Infinity 10.0 · bản dựng 109
 
 Cần iOS 16 trở lên. Mã gói là `com.tuan2319v.midnight.infinity`. Màn hình chính, Avatar, Cơ thể và Cài đặt đều dùng Infinity. Thư mục `Host/` giữ mã cũ để lưu trữ, nằm ngoài target Xcode và XcodeGen. Bất kể tùy chọn trong các bản trước, ứng dụng không còn tab, công tắc hay lối tắt sang 3105.
 
 ## Dùng đúng bản mới
 
-Giải nén gói Full, mở `Infinity-Tools/Infinity-Builder-10.0.html` trong trình duyệt hỗ trợ JavaScript và bấm **Bắt đầu build**. Builder này đã nhúng bản dựng 108. Bạn cũng có thể nạp trực tiếp ZIP Full mới vào Builder. **Build lại từ kho** chỉ dùng mã đã có trên nhánh nên không cập nhật ứng dụng trong lần đầu. Nên dùng kho riêng vì gói có nhạc bạn cung cấp.
+Trong Builder trên web, chọn **Nạp bản 109** rồi **Bắt đầu build** để đưa mã nguồn mới lên kho. Nên dùng kho riêng. Nếu đã tự sửa InfinitySource, hãy sao lưu bản đang dùng trước khi nạp ZIP mới.
+
+Giải nén gói Full, mở `Infinity-Tools/Infinity-Builder-10.0.html` trong trình duyệt hỗ trợ JavaScript và bấm **Bắt đầu build**. Builder này đã nhúng bản dựng 109. Bạn cũng có thể nạp trực tiếp ZIP Full mới vào Builder. **Build lại từ kho** chỉ dùng mã đã có trên nhánh nên không cập nhật ứng dụng trong lần đầu. Nên dùng kho riêng vì gói có nhạc bạn cung cấp.
 
 ## Máy build
 
@@ -18,7 +20,7 @@ Tùy chọn **Đổi sang Intel nếu ARM hết chỗ** cần giữ trang mở. 
 
 ## Nhật ký Xcode
 
-Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất → Summary** và tìm **Xcode · Lỗi biên dịch**. Nhật ký đầy đủ của Builder nằm trong **Artifacts → Infinity-build-log**. Dùng **Bắt đầu build** trong Builder 108 để cập nhật mã nguồn từ bản cũ. Nếu Xcode báo lỗi, cuối bước biên dịch cũng sẽ hiện dòng lỗi đầu tiên khi có. **Build lại từ kho** chỉ dùng lại các tệp đang có trên GitHub.
+Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất → Summary** và tìm **Xcode · Lỗi biên dịch**. Nhật ký đầy đủ của Builder nằm trong **Artifacts → Infinity-build-log**. Dùng **Bắt đầu build** trong Builder 109 để cập nhật mã nguồn từ bản cũ. Nếu Xcode báo lỗi, cuối bước biên dịch cũng sẽ hiện dòng lỗi đầu tiên khi có. **Build lại từ kho** chỉ dùng lại các tệp đang có trên GitHub.
 
 ## Nạp và bảo toàn dữ liệu
 
@@ -28,12 +30,20 @@ Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất �
 - **Nạp tệp → Nạp lại bản gốc** thay các chỉnh sửa chưa lưu bằng mẫu 46.192 hoặc 46.096 byte của tệp YML đã cung cấp. Chỉ hai mẫu này có mã SHA-256 trùng danh sách gốc. Để xuất, mở **Bản gốc đã khóa** ở Trang chủ. Hãy chọn đúng phiên bản theo nguồn của bạn. Ứng dụng không suy ra nội dung nguyên bản của một phiên bản khác chỉ từ kích thước tệp.
 - Bản từng ghim ở bản cũ vẫn có thể mở như bản nhập nếu còn trên máy. Các bản lưu trong ứng dụng có thể mất khi gỡ ứng dụng. Hãy xuất các tệp quan trọng ra ngoài trước.
 
-## Chỉnh Avatar ở bản 108
+## Chỉnh Avatar ở bản 109
 
 1. Mở **Avatar → Nạp từ Tệp**, chọn assetindexer rồi nhấn **Nạp tệp đã chọn**. Với ZIP từ Asset Diff, chọn A hoặc B bằng đường dẫn hiển thị dưới tên. CSV là báo cáo, cần nạp tệp nhị phân để chỉnh. Bản này đọc UnityFS một CAB không nén hoặc nén LZ4/LZ4HC, với hai khung UMA hỗ trợ. Tệp nén dùng bản làm việc đã giải nén, dung lượng khi xuất có thể khác. Giữ bản nhập trong thư viện để phục hồi đúng dữ liệu ban đầu.
-2. Chọn **Đầu và cổ**, **AIM Dị Tật**, **AIM Drag USP** hoặc **AIM R8**. Cả bốn có mục Đầu và cổ với vị trí, kích thước và góc cúi từ −85° đến +85°. Chọn Ngực rồi xem từ bên để kiểm tra. Các thay đổi áp dụng cho hai bộ khung. Mở **Chỉnh cơ thể cho Nam và Nữ** để đặt chiều dài, độ dày cổ, kích cỡ thân và các cột.
+2. Chọn **Đầu và cổ**, **AIM Dị Tật**, **AIM Drag USP**, **AIM R8** hoặc **AIM Magic**. Cả năm có mục Đầu và cổ với vị trí, kích thước và góc cúi từ −85° đến +85°. Chọn Ngực rồi xem từ bên để kiểm tra. Các thay đổi áp dụng cho hai bộ khung. Mở **Chỉnh cơ thể cho Nam và Nữ** để đặt chiều dài, độ dày cổ, kích cỡ thân và các cột.
 3. Dùng **Tạo tệp**, xem kết quả đọc lại và **Lưu vào Tệp trên iPhone**. Trong **Cơ thể → Xuất**, chọn **Giữ thông số xương** nếu cần mở lại. Bản lưới sử dụng ma trận, nên các thanh xương có thể hiển thị số cũ.
 4. Tư thế áp dụng cho đầu theo mã xương và cho các điểm gắn R8 hoặc Drag đã mang tên đầu ở thân trên. Cúi dùng góc dương, ngả sau dùng góc âm. Thao tác đặt tư thế có thể hiện lại đầu đã cắt. Tóc, mắt hoặc phụ kiện thuộc tệp khác cần dữ liệu riêng. Mô hình chỉ dùng để kiểm tra tư thế, không kiểm chứng kết quả trong trò chơi.
+
+### AIM Magic và cách xuất
+
+Magic là mẫu tư thế mới. Đầu gắn trực tiếp vào thân trên (Spine1) trên hai bộ khung. Chọn Ngực, Bụng hoặc Hông, sau đó chỉnh các hướng và góc cúi. Thanh **Cổ đi theo đầu** đặt phần dịch chuyển của cổ. 0% giữ cổ ở vị trí chuẩn, 100% di chuyển cổ hết quãng đường. Tắt **Giữ vị trí khi đổi mẫu** nếu cần trở về vị trí mặc định khi chuyển mẫu.
+
+- **Xương** giữ thông số để chỉnh tiếp. Đầu và cổ cùng nhận một phần dịch chuyển trong Đầu và cổ, Drag và R8. Dị Tật vẫn dời cả cụm từ cổ và đổi tên như cũ.
+- **Lưới** chuyển các thay đổi phù hợp sang ma trận của từng bộ khung. Mỗi xương được đối chiếu bằng mã trong đúng bộ khung kể cả khi đổi tên làm dịch vị trí bản ghi. Các thanh có thể hiện số gốc khi mở lại tệp lưới. Để sửa tiếp, dùng **Chỉnh tiếp bằng bản Xương** ở màn hình xuất.
+- Sau khi tạo tệp, kiểm tra các số đã đọc lại cho Nam và Nữ. Các bộ phận thuộc tài nguyên riêng như mắt, tóc hoặc trang bị cần dữ liệu của chính tài nguyên đó. Các mẫu chỉ xử lý tư thế trong tệp, không xác định kết quả bắn.
 
 ### AIM R8
 
@@ -70,7 +80,5 @@ Trên macOS, mở MidnightInfinity.xcodeproj và chọn scheme MidnightInfinity.
 ### Khi GitHub chưa cấp máy
 
 Khi gặp “The job was not acquired by Runner”, bước Xcode chưa bắt đầu. GitHub quyết định thời gian chờ của từng nhóm máy. Có thể chuyển sang nhóm máy còn lại cho lượt tiếp theo.
-
-Tùy chọn **Thử lại một lần nếu thiếu máy** chỉ áp dụng cho lượt vừa tạo từ Builder. Khi bật, hãy giữ trang mở. Builder kiểm tra lượt chạy đã kết thúc, không có máy hoặc bước nào chạy và đã chờ ít nhất 12 phút. Trang yêu cầu GitHub chạy lại một lần với cùng mã nguồn, cùng máy đã chọn. Chế độ xem lịch sử chỉ đọc. Nếu đóng trang, GitHub tiếp tục lượt đã nhận nhưng trang sẽ không tự yêu cầu thử lại. Dừng theo dõi không hủy lượt trên GitHub.
 
 Tệp Infinity-Tools/infinity-ipa.yml dành cho kho có InfinitySource. Workflow ở .github/workflows/build-infinity-100.yml dành cho dự án Xcode ở thư mục gốc.

@@ -27,7 +27,7 @@ function put(id,v){
  if(!field)return
  const n=Math.fround(v)
  if(!valid(n,field.key))throw Error('Giá trị vượt phạm vi hỗ trợ.')
- if(n===Math.fround(field.base))delete S.edits[id];else S.edits[id]=n
+ if(n===Math.fround(field.base)||(field.key==='pitch'&&Math.abs(n-field.base)<.00002))delete S.edits[id];else S.edits[id]=n
 }
 function shown(g,s,on){const a=new Set(S.shown[g]);if(on)a.add(s);else a.delete(s);S.shown[g]=[...a]}
 function normalize(){
@@ -38,15 +38,20 @@ function normalize(){
   if(!choices.includes(S.side))S.side=choices[0]||''
  }else if(!dual()||!['B','R','L'].includes(S.side))S.side='B'
 }
-function setHead(g,p,whole=false){
+function setHead(g,p,whole=false,share=.5,magic=false){
  const rig=profile(g)
  if(whole){
   mode(g,1)
   if(invisible('head',k=>read(g+k)))for(const key of maskKeys.head)put(g+key,1)
   S.mesh[g]=false
  }
- if(read(g+'headMode')===1&&!S.mesh[g]){
-  const target=groupPosition(g,p,rig)
+ if(magic){
+  mode(g,3)
+  const target=groupPosition(g,p,rig,share)
+  target.neck.forEach((n,i)=>put(g+neckKeys[i],n))
+  toLocal(g,p).forEach((n,i)=>put(g+positions[i],n))
+ }else if(read(g+'headMode')===1&&!S.mesh[g]){
+  const target=groupPosition(g,p,rig,share,[read(g+'neck'),read(g+'neckW'),read(g+'neckW')])
   target.neck.forEach((n,i)=>put(g+neckKeys[i],n))
   target.pivot.forEach((n,i)=>put(g+positions[i],n))
  }else{
@@ -106,6 +111,11 @@ function edit(k,n){
    S.mesh[g]=false
    put(g+'pitch',n)
   }else if(axes.includes(k))setHead(g,{...head(g),[k]:n})
+  else if((k==='neck'||k==='neckW')&&headState(g)===1&&!S.mesh[g]){
+   const before=head(g)
+   put(g+k,n)
+   if(positions.some(key=>g+key in S.edits))setHead(g,before)
+  }
   else for(const side of lr()){
    if(S.tab==='gun'&&sites(g).includes(side))shown(g,side,true)
    if(k==='gunAll')for(const [key] of groups.gun)put(g+side+key,n)
@@ -350,14 +360,19 @@ function prepareAvatar(request){
  S=clone(S)
  try{
   for(const g of genders){
-   if(request.groupMove&&Object.keys(request.groupMove).length){
-    const params=head(g)
-    for(const [key,v] of Object.entries(request.groupMove)){
+   const params=head(g)
+   for(const [key,value] of Object.entries(request.dimensions||{})){
+    if(!dimensionKeys.includes(key)||!Number.isFinite(value)||value<0.1||value>10)throw Error('Tỉ lệ cơ thể ngoài giới hạn.')
+    if(['head','wide','depth'].includes(key))S.mesh[g]=false
+    put(g+key,value)
+   }
+   if(request.magic||Object.keys(request.groupMove||{}).length){
+    for(const [key,v] of Object.entries(request.groupMove||{})){
      if(!axes.includes(key)||!Number.isFinite(v)||Math.abs(v)>({drop:.801,front:.451,shift:.551})[key])
       throw Error('Vị trí đầu và cổ vượt giới hạn.')
      params[key]=v*100
     }
-    setHead(g,params,true)
+    setHead(g,params,true,request.neckShare??.5,!!request.magic)
    }
    if(request.pitch!=null){
     if(!Number.isFinite(request.pitch)||Math.abs(request.pitch)>85)throw Error('Góc cúi phải nằm trong khoảng −85° đến 85°.')
@@ -377,11 +392,6 @@ function prepareAvatar(request){
      }
     }
    }
-   for(const [key,value] of Object.entries(request.dimensions||{})){
-    if(!dimensionKeys.includes(key)||!Number.isFinite(value)||value<0.1||value>10)throw Error('Tỉ lệ cơ thể ngoài giới hạn.')
-    if(['head','wide','depth'].includes(key))S.mesh[g]=false
-    put(g+key,value)
-   }
    for(const [id,on] of Object.entries(request.columns||{})){
     if(!sides.includes(id[0])||!columnKeys.includes(id.slice(1))||typeof on!=='boolean'||!has(g+id))throw Error('Không nhận diện được cột đã chọn.')
     if((read(g+id)>1)!==on)pole(g,id[0],id.slice(1),on)
@@ -389,11 +399,17 @@ function prepareAvatar(request){
   }
   const data=encodeHeads(checkedCopy(),origin,S.mesh)
   const reread=parseFile(data)
-  if(request.groupMove&&Object.keys(request.groupMove).length)for(const g of genders){
+  if(request.magic||Object.keys(request.groupMove||{}).length)for(const g of genders){
    const p=reread[g+'headMode'].profile,actual=offsets(g,k=>reread[g+k].base)
-   if(p.head.parent!==p.neck.hash||p.neck.parent!==p.chest.hash||
-     Object.entries(request.groupMove).some(([k,v])=>!(Math.abs(actual[k]-v*100)<.002)))
+   if(p.head.parent!==(request.magic?p.chest.hash:p.neck.hash)||p.neck.parent!==p.chest.hash||
+     Object.entries(request.groupMove||{}).some(([k,v])=>!(Math.abs(actual[k]-v*100)<.002)))
       throw Error('Vị trí của đầu và cổ sau khi ghi không khớp. Chưa xuất tệp.')
+  }
+  for(const g of genders){
+   for(const [key,value] of Object.entries(request.dimensions||{})){
+    if(Math.abs(reread[g+key].base-value)>.000011)throw Error('Sai tỉ lệ sau khi ghi '+g+' · '+key+'.')
+   }
+   if(request.pitch!=null&&Math.abs(reread[g+'pitch'].base-request.pitch)>.001)throw Error('Góc đầu sau khi ghi không khớp.')
   }
   for(const [id,on] of Object.entries(request.columns||{}))for(const g of genders){
    if((reread[g+id].base>1)!==on)throw Error('Không xác minh được cột sau khi ghi.')
@@ -506,7 +522,7 @@ function invoke(a){
     }
     if(places[k]){
      if(op==='place'&&headState(g)===1)S.mesh[g]=false
-     const [drop,front,shift]=places[k];setHead(g,{drop,front,shift})
+     const [drop,front,shift]=places[k];setHead(g,{drop,front,shift},op==='place'&&headState(g)===2)
     }
    }
    if(op==='aimPole'){

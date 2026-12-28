@@ -27,13 +27,17 @@ export function surface(reference,logical){
  for(const g of ['M','F']){
   const before=old[g+'headMode'].profile,after=now[g+'headMode'].profile
   const bones=after.bones,byID=new Map(bones.map(b=>[b.hash,b]))
-  if(bones.length!==before.bones.length)bad()
+  const originalByID=new Map(before.bones.map(node=>[node.hash,node]))
+  if(bones.length!==before.bones.length||originalByID.size!==bones.length||byID.size!==bones.length)bad()
   const a=new Map(),b=new Map(),changed=new Set()
   for(let i=0;i<bones.length;i++){
-   const node=bones[i],base=before.bones[i]
-   if(node.hash!==base.hash||node.offset!==base.offset||node.bind!==base.bind)bad()
+   // Renaming an attachment can move every subsequent record and matrix block.
+   // Bind the old transform by ID within the rig, never by byte offset or order.
+   const node=bones[i],base=originalByID.get(node.hash)
+   if(!base||!!node.bind!==!!base.bind)bad()
+   if(node.parent!==base.parent&&![keys.Head[0],3097930275,3941857333].includes(node.hash))bad()
    const pose=values(desired,node.offset,10)
-   const from=animated.has(node.hash)?values(src,node.offset,10):pose
+   const from=animated.has(node.hash)?values(src,base.offset,10):pose
    // A structural change stays on the skeleton, including its name and orientation.
    const structural=node.parent!==base.parent||node.name!==base.name
    if(structural&&animated.has(node.hash)){

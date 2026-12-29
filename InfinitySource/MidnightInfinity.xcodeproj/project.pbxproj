@@ -229,6 +229,13 @@
 			name = Assets.xcassets;
 			sourceTree = SOURCE_ROOT;
 		};
+		D03F70F37264D0D03E53517E = {
+			isa = PBXFileReference;
+			lastKnownFileType = audio.mp3;
+			path = "Resources/DauDauCungLaEm.mp3";
+			name = DauDauCungLaEm.mp3;
+			sourceTree = SOURCE_ROOT;
+		};
 		32C2A460D45832BE8B96FBF5 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.javascript;
@@ -250,11 +257,25 @@
 			name = FormaM.bin;
 			sourceTree = SOURCE_ROOT;
 		};
+		593FDDCD44711BF74D2DB640 = {
+			isa = PBXFileReference;
+			lastKnownFileType = audio.mp3;
+			path = "Resources/KhongBangLuaDoi.mp3";
+			name = KhongBangLuaDoi.mp3;
+			sourceTree = SOURCE_ROOT;
+		};
 		4CC0FDE889214331D309F84B = {
 			isa = PBXFileReference;
 			lastKnownFileType = image.jpeg;
 			path = "Resources/MidnightLogo.jpg";
 			name = MidnightLogo.jpg;
+			sourceTree = SOURCE_ROOT;
+		};
+		A6D23D3713E52D993FFFC11C = {
+			isa = PBXFileReference;
+			lastKnownFileType = audio.mp3;
+			path = "Resources/TelegramTrack.mp3";
+			name = TelegramTrack.mp3;
 			sourceTree = SOURCE_ROOT;
 		};
 		D0B9603C7169F99C58CDD7CA = {
@@ -398,10 +419,13 @@
 			children = (
 				E322E2EA3BC1678DF13B5485,
 				4D918B66EFF58DCA02C4418C,
+				D03F70F37264D0D03E53517E,
 				32C2A460D45832BE8B96FBF5,
 				D16004EB2CFDD101E1693EBC,
 				3C512447D28562735C28C44E,
+				593FDDCD44711BF74D2DB640,
 				4CC0FDE889214331D309F84B,
+				A6D23D3713E52D993FFFC11C,
 				D0B9603C7169F99C58CDD7CA,
 				E5091C1BA4579C2E756838FB,
 				C11469FD40C3E5D8927BA8C9,
@@ -451,7 +475,7 @@
 				PRODUCT_NAME = MidnightInfinity;
 				PRODUCT_MODULE_NAME = MidnightInfinity;
 				MARKETING_VERSION = 10.0;
-				CURRENT_PROJECT_VERSION = 109;
+				CURRENT_PROJECT_VERSION = 110;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				SWIFT_VERSION = 5.0;
 				INFOPLIST_FILE = Info.plist;
@@ -474,7 +498,7 @@
 				PRODUCT_NAME = MidnightInfinity;
 				PRODUCT_MODULE_NAME = MidnightInfinity;
 				MARKETING_VERSION = 10.0;
-				CURRENT_PROJECT_VERSION = 109;
+				CURRENT_PROJECT_VERSION = 110;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				SWIFT_VERSION = 5.0;
 				INFOPLIST_FILE = Info.plist;
@@ -715,6 +739,10 @@
 			isa = PBXBuildFile;
 			fileRef = 4D918B66EFF58DCA02C4418C;
 		};
+		99B628B994719241829C4D8A = {
+			isa = PBXBuildFile;
+			fileRef = D03F70F37264D0D03E53517E;
+		};
 		3A72DF872CA5ADDF48E9361B = {
 			isa = PBXBuildFile;
 			fileRef = 32C2A460D45832BE8B96FBF5;
@@ -727,9 +755,17 @@
 			isa = PBXBuildFile;
 			fileRef = 3C512447D28562735C28C44E;
 		};
+		B0BC89555EEB1DBE26DE93AC = {
+			isa = PBXBuildFile;
+			fileRef = 593FDDCD44711BF74D2DB640;
+		};
 		CD5A0B95B570096507B747B6 = {
 			isa = PBXBuildFile;
 			fileRef = 4CC0FDE889214331D309F84B;
+		};
+		8ABB576F3B3FAD07248B30FA = {
+			isa = PBXBuildFile;
+			fileRef = A6D23D3713E52D993FFFC11C;
 		};
 		AEA0812C2F55657C67DD5F4E = {
 			isa = PBXBuildFile;
@@ -749,10 +785,13 @@
 			files = (
 				E5AB01227B30459691143E5A,
 				894C48FD7E7392C9B71A4CDE,
+				99B628B994719241829C4D8A,
 				3A72DF872CA5ADDF48E9361B,
 				8DFDDADE45893DCBB35E4F16,
 				BEBE77D257B9095BEFE65389,
+				B0BC89555EEB1DBE26DE93AC,
 				CD5A0B95B570096507B747B6,
+				8ABB576F3B3FAD07248B30FA,
 				AEA0812C2F55657C67DD5F4E,
 				84576D6FE51EEF16A59FD2DB,
 				808281074BD251A6A188810D,

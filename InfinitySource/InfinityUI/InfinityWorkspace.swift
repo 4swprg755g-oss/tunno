@@ -25,6 +25,8 @@ struct InfinityWorkspace: View {
     @State private var deferredURL:URL?
     @State private var request: ImportAction?
     @State private var picking = false
+    @State private var pickedURLs:[URL] = []
+    @AppStorage("Infinity.saveIncoming") private var saveIncoming = true
     @State private var comparing = false
     @State private var importToBody = false
     @State private var busy = false
@@ -89,14 +91,11 @@ struct InfinityWorkspace: View {
     }
     private var presentingImports: some View {
         presentingPanels
-        .fileImporter(isPresented:$picking,allowedContentTypes:[.data,.item],allowsMultipleSelection:true) { result in
-            picking = false
-            switch result {
-            case .success(let urls):
-                if !urls.isEmpty { read(urls,compare:comparing,body:importToBody) }
-            case .failure(let problem):
-                if (problem as NSError).code != NSUserCancelledError { session.notice = problem.localizedDescription }
-            }
+        .sheet(isPresented:$picking,onDismiss:finishPicking) {
+            InfinityPicker(audio:false) { urls in
+                pickedURLs = urls
+                picking = false
+            }.ignoresSafeArea()
         }
         .sheet(item:$batch,onDismiss:commitSelection) { review in
             ImportReview(batch:review,compare:comparing,hasEdits:hasEdits,activeDigest:session.sourceDigest) { item,keep,save in
@@ -247,8 +246,20 @@ struct InfinityWorkspace: View {
             read([url],compare:false,body:selected == .bodyTab)
         }
     }
+    private func finishPicking() {
+        let urls = pickedURLs
+        pickedURLs = []
+        guard !urls.isEmpty else { return }
+        if urls.count == 1, let url = urls.first, let kind = UTType(filenameExtension:url.pathExtension), kind.conforms(to:.audio) {
+            switchTo(.settings)
+            music.choose(url)
+        } else {
+            read(urls,compare:comparing,body:importToBody)
+        }
+    }
     private func chooseExternal(_ compare: Bool, _ body: Bool) {
         guard !busy && !picking && batch == nil else { return }
+        pickedURLs = []
         comparing = compare
         importToBody = body
         picking = true
@@ -281,16 +292,35 @@ struct InfinityWorkspace: View {
                 session.notice = result.problems.prefix(4).joined(separator:"\n")
                 return
             }
-            batch = result
+            if let only = result.items.first, result.items.count == 1, result.problems.isEmpty,
+               !hasEdits, !compare, !only.isModel {
+                choice = only
+                keepEdits = false
+                preserveInput = saveIncoming && only.headRows == nil
+                commitSelection()
+            } else { batch = result }
         }
     }
     private func commitSelection() {
         guard let chosen = choice else { return }
         choice = nil
         if comparing { session.compare(chosen.bytes); return }
+        if let rows = chosen.headRows {
+            guard session.r8Pair != nil else {
+                session.notice = "Cần mở assetindexer có đủ khung nam và nữ trước khi nạp CSV."
+                return
+            }
+            draft = .start
+            draft.choose(.aimHead)
+            draft.headRows = rows
+            switchTo(.avatar)
+            confirm("AIMHEAD · Đã nạp 20 Float32")
+            return
+        }
         guard session.importReviewed(chosen,keep:keepEdits) else { return }
         if !keepEdits { draft = .start }
         if chosen.bytes != chosen.working { confirm("Đang chỉnh trên bản giải nén") }
+        else { confirm("Đã mở " + chosen.name) }
         switchTo(importToBody || chosen.isModel ? .bodyTab : .avatar)
         if preserveInput {
             Task {

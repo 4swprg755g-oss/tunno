@@ -26,7 +26,7 @@ targets:
         PRODUCT_NAME: MidnightInfinity
         PRODUCT_MODULE_NAME: MidnightInfinity
         MARKETING_VERSION: '10.0'
-        CURRENT_PROJECT_VERSION: '109'
+        CURRENT_PROJECT_VERSION: '110'
         TARGETED_DEVICE_FAMILY: 1,2
         SWIFT_VERSION: '5.0'
         INFOPLIST_FILE: Info.plist

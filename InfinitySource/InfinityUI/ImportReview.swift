@@ -12,7 +12,7 @@ struct ImportReview: View {
     @AppStorage("Infinity.saveIncoming") private var preserve = true
     @Environment(\.dismiss) private var dismiss
 
-    private var eligible:[ImportCandidate] { batch.items.filter { !compare || !$0.isModel } }
+    private var eligible:[ImportCandidate] { batch.items.filter { !compare || (!$0.isModel && $0.headRows == nil) } }
     private var current: ImportCandidate? {
         let choices = eligible
         guard let id = selection else { return choices.first }
@@ -50,7 +50,12 @@ struct ImportReview: View {
             if item.digest == activeDigest { Text("Trùng dữ liệu nguồn đang mở.").foregroundColor(.secondary) }
             DisclosureGroup("SHA-256") { Text(item.digest).font(.footnote.monospaced()).textSelection(.enabled) }
         }
-        if !compare {
+        if item.headRows != nil {
+            Section("Mẫu AIMHEAD") {
+                Text("Nạp thông số vào Avatar trên tệp đang mở. Tệp CSV không thay thế assetindexer.").font(.footnote)
+                if hasEdits { Text("Mẫu mới sẽ thay thế cài đặt Avatar chưa lưu.").foregroundColor(.orange) }
+            }
+        } else if !compare {
             Section {
                 Toggle("Lưu bản nhập vào Thư viện",isOn:$preserve)
                 if hasEdits && !item.isModel { Toggle("Giữ chỉnh sửa hiện tại",isOn:$keep) }
@@ -69,8 +74,8 @@ struct ImportReview: View {
     }
     @ViewBuilder private var confirmButton: some View {
         if let item = current {
-            Button { choose(item,keep && !item.isModel,preserve && !compare) } label: {
-                Text(compare ? "So sánh" : item.isModel ? "Áp dụng mẫu 3D" : "Nạp tệp đã chọn")
+            Button { choose(item,keep && !item.isModel && item.headRows == nil,preserve && !compare && item.headRows == nil) } label: {
+                Text(compare ? "So sánh" : item.headRows != nil ? "Dùng mẫu AIMHEAD" : item.isModel ? "Áp dụng mẫu 3D" : "Nạp tệp đã chọn")
             }.buttonStyle(AccentButton()).padding(16).background(.regularMaterial)
         }
     }

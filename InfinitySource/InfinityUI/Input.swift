@@ -8,7 +8,7 @@ enum AssetRead {
         let problem: String
         var errorDescription: String? { problem }
     }
-    static func read(_ url: URL) throws -> Data {
+    static func read(_ url: URL, limit:Int = 32 * 1024 * 1024) throws -> Data {
         let scope = url.startAccessingSecurityScopedResource()
         defer { if scope { url.stopAccessingSecurityScopedResource() } }
         var coordinatorError: NSError?
@@ -20,13 +20,12 @@ enum AssetRead {
                 guard values.isDirectory != true, values.isRegularFile != false else {
                     throw Failure(problem:"Hãy chọn một tệp thay vì thư mục.")
                 }
-                let limit = 32 * 1024 * 1024
-                guard (values.fileSize ?? 0) <= limit else { throw Failure(problem:"Kích thước tối đa là 32 MB.") }
+                guard (values.fileSize ?? 0) <= limit else { throw Failure(problem:"Kích thước tối đa là \(limit/1048576) MiB.") }
                 let handle = try FileHandle(forReadingFrom:actual)
                 defer { try? handle.close() }
                 var data = Data()
                 while let block = try handle.read(upToCount:262144), !block.isEmpty {
-                    guard data.count + block.count <= limit else { throw Failure(problem:"Tệp vượt quá 32 MB.") }
+                    guard data.count + block.count <= limit else { throw Failure(problem:"Tệp vượt quá \(limit/1048576) MiB.") }
                     data.append(block)
                 }
                 guard !data.isEmpty else { throw Failure(problem:"Tệp đang trống hoặc chưa tải xong từ iCloud.") }
@@ -65,7 +64,7 @@ struct ImportPanel: View {
                         VStack(spacing:9) {
                             RoundIcon(name:"doc.badge.plus",size:56)
                             Text("Nhập từ Tệp hoặc iCloud").font(.headline).foregroundColor(.white)
-                            Text("Chọn nhiều assetindexer, GLB hoặc ZIP. Kiểm tra trước khi mở.").font(.caption).foregroundColor(Ink.muted)
+                            Text("Chọn assetindexer, CSV AIMHEAD, GLB hoặc ZIP. Kiểm tra trước khi mở.").font(.caption).foregroundColor(Ink.muted)
                         }.multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.vertical,23)
                             .background(Color.accentColor.opacity(0.075)).cornerRadius(22)
                             .overlay(RoundedRectangle(cornerRadius:22).stroke(Color.accentColor.opacity(0.6),style:StrokeStyle(lineWidth:1.3,dash:[6,5])))
@@ -140,7 +139,7 @@ struct InfinityInput {
     static func avatarCandidates(_ input: Data) throws -> [InfintyFiles.Entry] {
         let all = try codec(InfintyFiles.Archive(archive:input)).entries ?? []
         return all.filter { item in
-            !item.path.hasPrefix("__MACOSX/") && (item.content.starts(with:Data("UnityFS\0".utf8)) || item.content.starts(with:Data("glTF".utf8)))
+            !item.path.hasPrefix("__MACOSX/") && (item.content.starts(with:Data("UnityFS\0".utf8)) || item.content.starts(with:Data("glTF".utf8)) || item.path.lowercased().hasSuffix(".csv"))
         }
     }
     private static func codec(_ request:InfintyFiles.Archive) throws -> InfintyFiles.Archive {
@@ -155,4 +154,25 @@ struct InfinityInput {
         return output
     }
 
+}
+
+
+/// iOS grants access to a local copy, including items from iCloud and Files providers.
+struct InfinityPicker: UIViewControllerRepresentable {
+    let audio: Bool
+    let completion: ([URL]) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(completion) }
+    func makeUIViewController(context:Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes:audio ? [.audio,.data] : [.item,.data],asCopy:true)
+        picker.allowsMultipleSelection = !audio
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ picker:UIDocumentPickerViewController,context:Context) {}
+    final class Coordinator:NSObject,UIDocumentPickerDelegate {
+        let done:([URL])->Void
+        init(_ completion:@escaping ([URL])->Void) { done = completion; super.init() }
+        func documentPicker(_ controller:UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]) { done(urls) }
+        func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController) { done([]) }
+    }
 }

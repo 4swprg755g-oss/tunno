@@ -1,12 +1,12 @@
-# Infinity 10.0 · bản dựng 109
+# Infinity 10.0 · bản dựng 110
 
 Cần iOS 16 trở lên. Mã gói là `com.tuan2319v.midnight.infinity`. Màn hình chính, Avatar, Cơ thể và Cài đặt đều dùng Infinity. Thư mục `Host/` giữ mã cũ để lưu trữ, nằm ngoài target Xcode và XcodeGen. Bất kể tùy chọn trong các bản trước, ứng dụng không còn tab, công tắc hay lối tắt sang 3105.
 
 ## Dùng đúng bản mới
 
-Trong Builder trên web, chọn **Nạp bản 109** rồi **Bắt đầu build** để đưa mã nguồn mới lên kho. Nên dùng kho riêng. Nếu đã tự sửa InfinitySource, hãy sao lưu bản đang dùng trước khi nạp ZIP mới.
+Trong Builder trên web, chọn **Nạp bản 110** rồi **Bắt đầu build** để đưa mã nguồn mới lên kho. Nên dùng kho riêng. Nếu đã tự sửa InfinitySource, hãy sao lưu bản đang dùng trước khi nạp ZIP mới.
 
-Giải nén gói Full, mở `Infinity-Tools/Infinity-Builder-10.0.html` trong trình duyệt hỗ trợ JavaScript và bấm **Bắt đầu build**. Builder này đã nhúng bản dựng 109. Bạn cũng có thể nạp trực tiếp ZIP Full mới vào Builder. **Build lại từ kho** chỉ dùng mã đã có trên nhánh nên không cập nhật ứng dụng trong lần đầu. Nên dùng kho riêng vì gói có nhạc bạn cung cấp.
+Giải nén gói Full, mở `Infinity-Tools/Infinity-Builder-10.0.html` trong trình duyệt hỗ trợ JavaScript và bấm **Bắt đầu build**. Builder này đã nhúng bản dựng 110. Bạn cũng có thể nạp trực tiếp ZIP Full mới vào Builder. **Build lại từ kho** chỉ dùng mã đã có trên nhánh nên không cập nhật ứng dụng trong lần đầu. Nên dùng kho riêng vì gói có nhạc bạn cung cấp.
 
 ## Máy build
 
@@ -20,7 +20,7 @@ Tùy chọn **Đổi sang Intel nếu ARM hết chỗ** cần giữ trang mở. 
 
 ## Nhật ký Xcode
 
-Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất → Summary** và tìm **Xcode · Lỗi biên dịch**. Nhật ký đầy đủ của Builder nằm trong **Artifacts → Infinity-build-log**. Dùng **Bắt đầu build** trong Builder 109 để cập nhật mã nguồn từ bản cũ. Nếu Xcode báo lỗi, cuối bước biên dịch cũng sẽ hiện dòng lỗi đầu tiên khi có. **Build lại từ kho** chỉ dùng lại các tệp đang có trên GitHub.
+Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất → Summary** và tìm **Xcode · Lỗi biên dịch**. Nhật ký đầy đủ của Builder nằm trong **Artifacts → Infinity-build-log**. Dùng **Bắt đầu build** trong Builder 110 để cập nhật mã nguồn từ bản cũ. Nếu Xcode báo lỗi, cuối bước biên dịch cũng sẽ hiện dòng lỗi đầu tiên khi có. **Build lại từ kho** chỉ dùng lại các tệp đang có trên GitHub.
 
 ## Nạp và bảo toàn dữ liệu
 
@@ -30,16 +30,22 @@ Nếu biên dịch thất bại, mở **Actions → lần chạy mới nhất �
 - **Nạp tệp → Nạp lại bản gốc** thay các chỉnh sửa chưa lưu bằng mẫu 46.192 hoặc 46.096 byte của tệp YML đã cung cấp. Chỉ hai mẫu này có mã SHA-256 trùng danh sách gốc. Để xuất, mở **Bản gốc đã khóa** ở Trang chủ. Hãy chọn đúng phiên bản theo nguồn của bạn. Ứng dụng không suy ra nội dung nguyên bản của một phiên bản khác chỉ từ kích thước tệp.
 - Bản từng ghim ở bản cũ vẫn có thể mở như bản nhập nếu còn trên máy. Các bản lưu trong ứng dụng có thể mất khi gỡ ứng dụng. Hãy xuất các tệp quan trọng ra ngoài trước.
 
-## Chỉnh Avatar ở bản 109
+## Chỉnh Avatar ở bản 110
 
-1. Mở **Avatar → Nạp từ Tệp**, chọn assetindexer rồi nhấn **Nạp tệp đã chọn**. Với ZIP từ Asset Diff, chọn A hoặc B bằng đường dẫn hiển thị dưới tên. CSV là báo cáo, cần nạp tệp nhị phân để chỉnh. Bản này đọc UnityFS một CAB không nén hoặc nén LZ4/LZ4HC, với hai khung UMA hỗ trợ. Tệp nén dùng bản làm việc đã giải nén, dung lượng khi xuất có thể khác. Giữ bản nhập trong thư viện để phục hồi đúng dữ liệu ban đầu.
-2. Chọn **Đầu và cổ**, **AIM Dị Tật**, **AIM Drag USP**, **AIM R8** hoặc **AIM Magic**. Cả năm có mục Đầu và cổ với vị trí, kích thước và góc cúi từ −85° đến +85°. Chọn Ngực rồi xem từ bên để kiểm tra. Các thay đổi áp dụng cho hai bộ khung. Mở **Chỉnh cơ thể cho Nam và Nữ** để đặt chiều dài, độ dày cổ, kích cỡ thân và các cột.
+1. Mở **Avatar → Nạp từ Tệp**, chọn assetindexer. Một tệp hợp lệ sẽ tự mở nếu chưa có thay đổi. Nếu có bảng chọn, nhấn **Nạp tệp đã chọn**. Với ZIP từ Asset Diff, chọn A hoặc B bằng đường dẫn hiển thị dưới tên. CSV là báo cáo, cần nạp tệp nhị phân để chỉnh. Bản này đọc UnityFS một CAB không nén hoặc nén LZ4/LZ4HC, với hai khung UMA hỗ trợ. Tệp nén dùng bản làm việc đã giải nén, dung lượng khi xuất có thể khác. Giữ bản nhập trong thư viện để phục hồi đúng dữ liệu ban đầu.
+2. Chọn **Đầu và cổ**, **AIM Dị Tật**, **AIM Drag USP**, **AIM R8**, **AIMHEAD** hoặc **Gắn đầu vào thân**. Cả sáu có mục Đầu và cổ với vị trí, kích thước và góc cúi từ −85° đến +85°. Chọn Ngực rồi xem từ bên để kiểm tra. Các thay đổi áp dụng cho hai bộ khung. Mở **Chỉnh cơ thể cho Nam và Nữ** để đặt chiều dài, độ dày cổ, kích cỡ thân và các cột.
 3. Dùng **Tạo tệp**, xem kết quả đọc lại và **Lưu vào Tệp trên iPhone**. Trong **Cơ thể → Xuất**, chọn **Giữ thông số xương** nếu cần mở lại. Bản lưới sử dụng ma trận, nên các thanh xương có thể hiển thị số cũ.
 4. Tư thế áp dụng cho đầu theo mã xương và cho các điểm gắn R8 hoặc Drag đã mang tên đầu ở thân trên. Cúi dùng góc dương, ngả sau dùng góc âm. Thao tác đặt tư thế có thể hiện lại đầu đã cắt. Tóc, mắt hoặc phụ kiện thuộc tệp khác cần dữ liệu riêng. Mô hình chỉ dùng để kiểm tra tư thế, không kiểm chứng kết quả trong trò chơi.
 
-### AIM Magic và cách xuất
+### AIMHEAD
 
-Magic là mẫu tư thế mới. Đầu gắn trực tiếp vào thân trên (Spine1) trên hai bộ khung. Chọn Ngực, Bụng hoặc Hông, sau đó chỉnh các hướng và góc cúi. Thanh **Cổ đi theo đầu** đặt phần dịch chuyển của cổ. 0% giữ cổ ở vị trí chuẩn, 100% di chuyển cổ hết quãng đường. Tắt **Giữ vị trí khi đổi mẫu** nếu cần trở về vị trí mặc định khi chuyển mẫu.
+Vào **Avatar → Chọn mẫu → 4 · AIMHEAD** để dùng dữ liệu đã tích hợp. Mở **Nạp từ Tệp** rồi chọn CSV nếu muốn đọc lại một bảng tương thích. CSV chỉ chứa thông số và cần một assetindexer làm nền. Để sửa bản ngoài, mở assetindexer đó trước. Tệp âm thanh được mở ở Cài đặt.
+
+Mỗi khung có 10 số Float32 B. Bản nam có ba tỉ lệ 1.5555551 và bản nữ 1.5. Các trường còn lại trùng nhau. Infinity nhận diện điểm gắn theo mã trong từng khung, bỏ qua cột vị trí byte và đọc lại kết quả sau khi ghi. Mỗi thanh chỉnh chung chỉ thay đổi trục đã chọn. Chọn **Đặt lại mẫu** để hủy chỉnh số. Nếu cần giữ đúng 20 số CSV, dùng **Theo tệp** trong phần Đầu và cổ, giữ kích thước theo tệp và xuất **Xương**. Đổi góc hoặc kích cỡ có thể làm thay đổi các giá trị cuối tệp.
+
+### Gắn đầu vào thân và cách xuất
+
+Đầu gắn trực tiếp vào thân trên (Spine1) trên hai bộ khung. Chọn Ngực, Bụng hoặc Hông, sau đó chỉnh các hướng và góc cúi. Thanh **Cổ đi theo đầu** đặt phần dịch chuyển của cổ. 0% giữ cổ ở vị trí chuẩn, 100% di chuyển cổ hết quãng đường. Tắt **Giữ vị trí khi đổi mẫu** nếu cần trở về vị trí mặc định khi chuyển mẫu.
 
 - **Xương** giữ thông số để chỉnh tiếp. Đầu và cổ cùng nhận một phần dịch chuyển trong Đầu và cổ, Drag và R8. Dị Tật vẫn dời cả cụm từ cổ và đổi tên như cũ.
 - **Lưới** chuyển các thay đổi phù hợp sang ma trận của từng bộ khung. Mỗi xương được đối chiếu bằng mã trong đúng bộ khung kể cả khi đổi tên làm dịch vị trí bản ghi. Các thanh có thể hiện số gốc khi mở lại tệp lưới. Để sửa tiếp, dùng **Chỉnh tiếp bằng bản Xương** ở màn hình xuất.
@@ -61,7 +67,9 @@ Khi bật nhạc nền trong ứng dụng, Infinity đóng cửa sổ video. Đ�
 
 ## Nhạc nền
 
-Vào **Trang chủ → Nhạc & video** hoặc **Cài đặt → Nhạc nền**. Bản `The Spectre` là MP3 bạn đã cung cấp, dài khoảng 64 giây. Nhạc lặp khi ở trong ứng dụng và dừng khi ra ngoài. Tắt chế độ im lặng để nghe. Có thể chỉnh âm lượng, nhập nhạc cá nhân và chọn lại bài đi kèm.
+Mở **Cài đặt → Nhạc khi mở ứng dụng**. Danh sách có bốn tệp đã cung cấp. Bài Telegram đứng đầu, tiếp theo là Không bằng lừa dối, Đâu đâu cũng là em và The Spectre. Nhạc tự chạy trong ứng dụng khi cài mới, chuyển sang bài tiếp theo và lặp lại danh sách. Khi nâng cấp, Infinity giữ thiết lập bật hoặc tắt trước đó. Nếu đã tắt, nhấn Phát để bật lại. Bài hát và mức âm lượng được lưu trên máy.
+
+**Nhập nhạc từ Tệp** nhận một tệp riêng tối đa 64 MiB. Nếu giải mã thành công, bài mới được lưu cục bộ và bắt đầu phát. Không chia sẻ kho chứa nhạc và mã nguồn riêng khi chưa có quyền.
 
 ## Avatar và mô hình 3D
 

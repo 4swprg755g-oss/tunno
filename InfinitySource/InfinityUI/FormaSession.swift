@@ -158,7 +158,7 @@ final class FormaSession: ObservableObject {
         }
         return try AvatarNumbers.makeResult(output,name:name,original:bytes,summary:report)
     }
-    func alignHead(_ patch:PatchResult,key:Int) throws -> PatchResult {
+    func alignHead(_ patch:PatchResult,key:Int,label:String = "AIM Drag") throws -> PatchResult {
         let reply = try call(["op":"alignExtra","hash":key,"data":patch.outputData.base64EncodedString()])
         guard let raw = reply.data, let final = Data(base64Encoded:raw), let original = source else {
             throw FormaIssue("Không đọc lại được liên kết đầu phụ.")
@@ -168,11 +168,11 @@ final class FormaSession: ObservableObject {
         var changes = patch.changes
         if !aligned.isEmpty, key == 3097930275 {
             let pair = try AvatarNumbers.resolveR8(final)
-            summary = "AIM R8 · Giá trị cuối tệp"
+            summary = label + " · Giá trị cuối tệp"
             changes = []
             for slot in pair.both {
                 guard slot.bone.parent == 2753558450, slot.bone.name == "bone_Head" else {
-                    throw FormaIssue("Điểm gắn R8 không còn nối với thân trên.")
+                    throw FormaIssue("Điểm gắn không còn nối với thân trên.")
                 }
                 let before = slot.title == pair.male.title ? r8Pair?.male : r8Pair?.female
                 summary += "\n" + slot.title + " · XYZ " + slot.values.prefix(3).map { BodyLayout.display($0) }.joined(separator:"  ")

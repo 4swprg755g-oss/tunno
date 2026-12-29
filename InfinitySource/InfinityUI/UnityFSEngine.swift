@@ -3,15 +3,17 @@ import CryptoKit
 
 enum AvatarPreset: Int, CaseIterable, Identifiable {
     // Use a new persisted identifier so that a removed preset never becomes R8.
-    case diTat = 1, aimDrag = 2, aimR8 = 11, headGroup = 12, aimMagic = 13
+    case diTat = 1, aimDrag = 2, aimR8 = 11, headGroup = 12, chestPose = 13, aimHead = 14
     var id: Int { rawValue }
+    var isSlot: Bool { self == .aimR8 || self == .aimHead }
     var title: String {
         switch self {
         case .diTat: return "1 · AIM Dị Tật"
         case .aimDrag: return "2 · AIM Drag USP"
         case .aimR8: return "3 · AIM R8"
         case .headGroup: return "Đầu và cổ"
-        case .aimMagic: return "4 · AIM Magic"
+        case .chestPose: return "Gắn đầu vào thân"
+        case .aimHead: return "4 · AIMHEAD"
         }
     }
 }
@@ -54,6 +56,14 @@ struct CustomAvatarProfile: Identifiable, Codable {
     var magicNeck: Float? = nil
     var linkR8: Bool? = nil
     var r8Edits: [Int:Float]? = nil
+    var headRows: [[Float]]? = nil
+    var headTemplate: [[Float]] { headRows ?? AvatarNumbers.aimHead }
+    func headValues(_ sex:Int) -> [Float] {
+        let rows = headTemplate
+        var values = rows.indices.contains(sex) && rows[sex].count == 10 ? rows[sex] : AvatarNumbers.aimHead[sex]
+        for (index,value) in r8Edits ?? [:] where values.indices.contains(index) { values[index] = value }
+        return values
+    }
     var resolvedColumns: [String:Bool] {
         var resolved = columns ?? [:]
         if handPillar {
@@ -218,6 +228,16 @@ enum AvatarNumbers {
     ]
     // B column in Infinity-Bones.csv. Keep all four serialized components exactly.
     static let r8Linked: [Float] = [-0.3850825, -0.07463853, -2.822106e-7, 0, 0.6863212, 0.0000036239078, 9.350973e-7, 1.5, 1.5, 1.5]
+    // Float32 B in the supplied Infinity-Bones.csv. Row order is male then female.
+    static let aimHead: [[Float]] = [
+        [-0.305083, -0.003953743, -0.000002, 0, 2.686321, -0.000008, -0.000013, 1.5555551, 1.5555551, 1.5555551],
+        [-0.305083, -0.003953743, -0.000002, 0, 2.686321, -0.000008, -0.000013, 1.5, 1.5, 1.5]
+    ]
+    static func validHeadRows(_ rows: [[Float]]) -> Bool {
+        rows.count == 2 && rows.allSatisfy { row in
+            valid(row,count:10) && row[3...6].contains(where: { $0 != 0 }) && row[7...9].allSatisfy({ $0 != 0 })
+        }
+    }
     struct Slot {
         let title: String
         let bone: BodyLayout.Bone
@@ -236,32 +256,34 @@ enum AvatarNumbers {
             guard matches.count == 1, let bone = matches.first,
                   bone.parent == 1892485702 || (bone.parent == 2753558450 && bone.name == "bone_Head"),
                   bones.contains(where: { $0.key == bone.parent }) else {
-                throw Issue("Không tìm được điểm gắn R8 hợp lệ cho " + title + ". Đã giữ nguyên tệp.")
+                throw Issue("Không tìm được điểm gắn tay trái hợp lệ cho " + title + ". Đã giữ nguyên tệp.")
             }
             let values = (0..<10).map { UnityFSEngine.readFloat32(data,at:bone.offset + 4*$0) }
-            guard values.allSatisfy({ $0.isFinite }) else { throw Issue("Tọa độ R8 không hợp lệ.") }
+            guard values.allSatisfy({ $0.isFinite }) else { throw Issue("Tọa độ điểm gắn không hợp lệ.") }
             return Slot(title:title,bone:bone,values:values)
         }
         return try Pair(male:find("BaseBoneMale_Mesh","Nam"),female:find("BaseBoneFemale_Mesh","Nữ"))
     }
     static func applyR8(_ profile:CustomAvatarProfile, to source:Data, name:String) throws -> PatchResult {
-        guard profile.preset == .aimR8, profile.safeToImport else { throw Issue("Kiểm tra các số của AIM R8.") }
+        guard profile.preset.isSlot, profile.safeToImport else { throw Issue("Kiểm tra thông số điểm gắn.") }
+        let isHead = profile.preset == .aimHead
         let original = try resolveR8(source)
         if profile.linkR8 == true {
             guard original.both.allSatisfy({ $0.bone.name == "bone_Head" && $0.bone.parent == 2753558450 })
-            else { throw Issue("Chưa xác nhận liên kết R8 về thân trên.") }
+            else { throw Issue("Chưa xác nhận liên kết về thân trên.") }
         }
         var edits = profile.r8Edits ?? [:]
         if profile.linkR8 == true {
-            for (i,value) in r8Linked.enumerated() where edits[i] == nil { edits[i] = value }
+            for (i,value) in (isHead ? profile.headValues(0) : r8Linked).enumerated() where edits[i] == nil { edits[i] = value }
         }
         let slots = edits.keys.sorted()
         var output = source
         var rows: [PatchChangeRow] = []
-        for item in original.both {
+        for (sex,item) in original.both.enumerated() {
             var values = item.values
             for i in slots {
-                guard values.indices.contains(i), let value = edits[i] else { throw Issue("Không nhận diện được thông số R8.") }
+                guard values.indices.contains(i), let common = edits[i] else { throw Issue("Không nhận diện được thông số điểm gắn.") }
+                let value = isHead ? profile.headValues(sex)[i] : common
                 values[i] = value
                 UnityFSEngine.writeFloat32(value,into:&output,at:item.bone.offset+4*i)
                 rows.append(PatchChangeRow(field:item.title+" · "+BodyLayout.titles[i],
@@ -272,22 +294,27 @@ enum AvatarNumbers {
             }
         }
         let reread = try resolveR8(output)
-        for (before,after) in zip(original.both,reread.both) {
+        for (sex,pair) in zip(original.both,reread.both).enumerated() {
+            let (before,after) = pair
             guard before.bone.key == after.bone.key && before.bone.name == after.bone.name &&
                   before.bone.parent == after.bone.parent else { throw Issue("Liên kết xương đã thay đổi.") }
             for i in 0..<10 {
-                let expected = edits[i] ?? before.values[i]
+                let expected = isHead ? profile.headValues(sex)[i] : (edits[i] ?? before.values[i])
                 guard expected.bitPattern == after.values[i].bitPattern else {
                     throw Issue("Không đối chiếu được " + BodyLayout.titles[i] + " của " + before.title)
                 }
             }
         }
-        var lines = ["AIM R8 · Nam và Nữ"]
+        var lines = [isHead ? "AIMHEAD · Nam và Nữ" : "AIM R8 · Nam và Nữ"]
         if profile.linkR8 == true { lines.append("bone_Left_Weapon → bone_Head · Cha bone_Spine1") }
         if slots.isEmpty { lines.append("Giữ nguyên dữ liệu điểm gắn trong tệp.") }
         else {
             lines.append("Đã kiểm tra \(slots.count) thông số trên mỗi nhân vật.")
-            for i in slots { lines.append(BodyLayout.titles[i]+"  "+BodyLayout.display(reread.male.values[i])) }
+            for i in slots {
+                let male = BodyLayout.display(reread.male.values[i])
+                let female = BodyLayout.display(reread.female.values[i])
+                lines.append(BodyLayout.titles[i]+"  "+(male == female ? male : "Nam "+male+" · Nữ "+female))
+            }
         }
         return try makeResult(output,name:name,original:source,summary:lines.joined(separator:"\n"),changes:rows)
     }
